@@ -31,7 +31,10 @@ func Parse(r io.Reader) (*Script, error) {
 		if text == "" {
 			continue
 		}
-		if isSceneHeading(text) {
+		// A heading needs a blank line before it; what follows the title page, or
+		// starts the file, counts as having one.
+		blankBefore := i == 0 || lines[i-1].text() == ""
+		if blankBefore && isSceneHeading(text) {
 			number++
 			scene = &Scene{Number: number}
 			scene.Header, scene.SourceNumber = parseHeading(text)
@@ -40,10 +43,10 @@ func Parse(r io.Reader) (*Script, error) {
 		}
 
 		// A cue has a blank line before it and dialogue straight after it.
-		if i > 0 && lines[i-1].text() != "" {
+		if !blankBefore {
 			continue
 		}
-		if i+1 == len(lines) || lines[i+1].text() == "" || isSceneHeading(lines[i+1].text()) {
+		if i+1 == len(lines) || lines[i+1].text() == "" {
 			continue
 		}
 		speech, ok := parseCue(text)
@@ -80,8 +83,9 @@ func parseHeading(text string) (header, number string) {
 	}
 }
 
-// readDialogue reads the speech that starts lines, which runs to a blank line or
-// a scene heading. It also returns the number of lines read.
+// readDialogue reads the speech that starts lines, which runs to a blank line. It
+// also returns the number of lines read. A line in it that looks like a scene
+// heading is speech, having no blank line before it.
 func readDialogue(lines []sourceLine) ([]Line, int) {
 	var speech []Line
 	n := 0
@@ -90,7 +94,7 @@ func readDialogue(lines []sourceLine) ([]Line, int) {
 		if lines[n].keepsSpeechOpen() {
 			continue
 		}
-		if text == "" || isSceneHeading(text) {
+		if text == "" {
 			break
 		}
 		speech = append(speech, Line{Text: text})

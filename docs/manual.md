@@ -55,12 +55,12 @@ but silent is not counted. A voice-over, `(V.O.)`, is speech and counts.
 | In the script | How it is read |
 |---|---|
 | Title page | Skipped |
-| Scene heading | A line starting `INT`, `EXT`, `EST`, `I/E`, `INT/EXT` or `EXT/INT`, then `.`, a space or `/`, in upper or lower case. Or `.` followed by a letter or digit, to force one |
+| Scene heading | A line with a blank line before it, starting `INT`, `EXT`, `EST`, `I/E`, `INT/EXT` or `EXT/INT`, then `.`, a space or `/`, in upper or lower case. Or `.` followed by a letter or digit, to force one |
 | Scene numbers | Scenes are numbered in order. A `#12#` on the heading is listed as the script number |
 | Speech before the first heading | Kept, as scene 0 |
 | Character cue | A line in upper case, with a blank line before it and text on the next line, no longer than 50 bytes. Extensions such as `(O.S.)` or `(on phone)` are not part of the name |
 | `@McCLANE` | Forces a cue, for a name that is not all upper case |
-| Dialogue | Everything up to the next blank line or scene heading. A line of exactly two spaces keeps the speech going |
+| Dialogue | Everything up to the next blank line. A line of exactly two spaces keeps the speech going |
 | Dual dialogue, `^` | Both characters speak |
 | Parentheticals | On their own lines, they are not counted as spoken words |
 | Notes `[[ ]]`, boneyard `/* */` | Ignored |
@@ -78,8 +78,8 @@ Watch for these:
   it on its own line.
 - A shared cue such as `ANNA / BEN` is read as one name. Write two speeches, the
   second marked `^`.
-- A line of dialogue that starts like a scene heading, such as `Est ...`, ends
-  the speech and starts a scene.
+- A scene heading with no blank line before it is not seen, and its scene joins
+  the one before.
 
 ## Casting reports
 

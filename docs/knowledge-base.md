@@ -39,13 +39,13 @@ Each rule is under test in `fountain/`. Section 6 lists what is still open.
 |---|---|
 | Input | UTF-8, byte order mark ignored, any line length or a returned error |
 | Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). A line of two spaces inside an indented value does not end it. Blank lines before it are allowed |
-| Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit in any alphabet. `#12#` numbers and `(CONT'D)`, with a straight or typographic apostrophe, are separated from the header |
+| Scene heading | A line with a blank line before it (or first in the file, or straight after the title page) that starts `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit in any alphabet. `#12#` numbers and `(CONT'D)`, with a straight or typographic apostrophe, are separated from the header. The blank line that the specification also wants after a heading is not required, so that a heading with action straight below it still starts its scene |
 | Scene identity | A sequence number, never the header text |
 | Before the first heading | Speech goes into a pre-scene, number 0 |
 | Character cue | Blank line before, non-blank line after, upper case apart from extensions, with at least one letter and no more than 50 bytes. `@` forces a cue, for names such as `McCLANE`, and skips these tests and the exclusions below. A trailing period (`SAMMY JR.`) is valid; an ellipsis is not |
 | Not a cue | Transitions, shot headings, `!` forced action, lines starting `>`, lines ending `:`, lines naming two people with `AND` or `&`, and a blacklist matched on whole lines or defined prefixes, never substrings |
 | Name | All extensions and the dual-dialogue `^` removed, in any order, including lower-case extensions |
-| Dialogue | Runs to the next blank line or scene heading; a line of exactly two spaces keeps the speech open; other whitespace-only lines are blank |
+| Dialogue | Runs to the next blank line, so a line in it that looks like a heading is speech; a line of exactly two spaces keeps the speech open; other whitespace-only lines are blank |
 | Parentheticals | Kept apart from spoken text, including wrapped ones; never counted. A line with speech beside the parentheses, or a parenthesis never closed, is all speech |
 | Notes, boneyard | Removed before anything else is read. A line they leave empty neither ends a speech nor counts as blank. A note cannot cross an empty line (two spaces keep it going). An unclosed `/*` or `[[` is ordinary text, so that nothing is silently lost |
 | Sections, synopses, page breaks | Any line starting `#` or `=` is dropped, even inside a speech, which continues |
@@ -217,11 +217,7 @@ Both commands have golden tests of what they write. After an intended change, ru
 ## 6. Known defects
 
 A new defect goes in as a skipped test, so that `go test -v ./...` shows what it
-gets and what it should get.
-
-| ID | Open defect |
-|---|---|
-| F11 | A line inside a speech that starts like a scene heading (`Est ce que.`) ends the speech and starts a scene. The Fountain specification requires a blank line before and after a heading |
+gets and what it should get. None is open.
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
 backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
@@ -230,8 +226,9 @@ matched substrings), P7 (trailing period, `@` and lower-case extensions
 rejected), P9 (`^` after an extension), P10 (byte order mark), F1 (boneyard), F2
 (notes counted), F3 (sections and page breaks as characters), F4 (scene numbers
 in headers), F6 (forced action as a character), F7 (two-space line), F8 (guessed
-title page), F9 (forced headings starting with a non-ASCII letter) and F10
-(`(CONT’D)` left in the heading).
+title page), F9 (forced headings starting with a non-ASCII letter), F10
+(`(CONT’D)` left in the heading) and F11 (a speech line starting like a heading
+ended the speech).
 
 Handled correctly and kept under test: presence once per scene (P1), long lines
 returning an error (P2), speech before the first heading (P4), repeated headers
@@ -274,7 +271,7 @@ The old script-auditor failed these. The port meets them, under test.
 - [x] F1, F4, F7, F8
 - [x] Aliases and group-role exclusion
 - [x] F9, F10
-- [ ] F11
+- [x] F11
 - [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
@@ -300,9 +297,9 @@ The old script-auditor failed these. The port meets them, under test.
 As of 2026-12-04. Update this section as items close.
 
 Phases 0–2 are done, Phase 3 apart from role-to-actor mapping, and the
-full-length test script and user manual of Phase 4. All tests pass, and F11 is the
-one open defect. Tests that need a local script or an installed planner are
-skipped without it.
+full-length test script and user manual of Phase 4. All tests pass, and no defect
+is open. Tests that need a local script or an installed planner are skipped
+without it.
 
 ### The converted Hamlet
 
@@ -338,8 +335,7 @@ Not yet decided whether these are defects. The manual describes what happens now
 
 ### Next
 
-1. Fix F11.
-2. Role-to-actor mapping, when its input format is decided.
+1. Role-to-actor mapping, when its input format is decided.
 
 Trial downloads of the candidates are kept untracked in
 `testdata/local/candidates/`.
