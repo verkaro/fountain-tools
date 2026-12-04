@@ -42,18 +42,18 @@ func main() {
 	}
 	defer f.Close()
 
-	report, err := fountain.ParseFountain(f)
+	script, err := fountain.Parse(f)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", scriptPath, err)
 		os.Exit(1)
 	}
 
-	if len(report.Scenes) == 0 {
+	if len(script.Scenes) == 0 {
 		fmt.Fprintf(os.Stderr, "Warning: no scene headings found in %s\n", scriptPath)
 	}
 
 	// Cluster into blocks (needed for both inspect and emit).
-	blocks, weights := graph.ClusterBlocks(report, *principalScenes)
+	blocks, weights := graph.ClusterBlocks(script, *principalScenes)
 
 	if *inspect {
 		printInspection(blocks, weights, *principalScenes, *wordsPerHour, *minEffort)
@@ -103,7 +103,7 @@ func main() {
 		numTasks += len(b.Tasks)
 	}
 	fmt.Fprintf(os.Stderr, "%d tasks, %d actors → %s\n",
-		numTasks, len(report.Characters), outPath)
+		numTasks, len(script.Characters()), outPath)
 }
 
 func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, wordsPerHour, minEffort float64) {
@@ -184,7 +184,7 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	for idx, b := range principalBlocks {
 		estHours := 0.0
 		for _, task := range b.Tasks {
-			estHours += emit.SceneEffort(task.Scene.WordCount, wordsPerHour, minEffort)
+			estHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
 		}
 		fmt.Printf("  Block %d:  %-25s %d scenes   est. %.1fh\n",
 			idx+1, b.Label, len(b.Tasks), estHours)
@@ -252,7 +252,7 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	for _, b := range blocks {
 		for _, task := range b.Tasks {
 			numTotal++
-			totalHours += emit.SceneEffort(task.Scene.WordCount, wordsPerHour, minEffort)
+			totalHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
 		}
 	}
 	fmt.Printf("TOTALS\n")

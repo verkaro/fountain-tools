@@ -17,7 +17,7 @@ func TestResourceIDsUnique(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			seen := map[string]bool{}
 			var dup string
-			for _, m := range resource.FindAllStringSubmatch(emitReport(t, parse(t, script), 1, false), -1) {
+			for _, m := range resource.FindAllStringSubmatch(emitScript(t, parse(t, script), 1, false), -1) {
 				if seen[m[1]] {
 					dup = m[1]
 				}

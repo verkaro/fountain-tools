@@ -3,7 +3,7 @@ package fountain
 import (
 	"fmt"
 	"os"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -13,33 +13,28 @@ import (
 // once it passes so that the flag gets removed. Skips therefore list what is
 // left to do.
 
-type view func(*ScriptReport) string
+type view func(*Script) string
 
 // speakers lists who speaks in each scene, e.g. "[AL BOB] []".
-func speakers(r *ScriptReport) string {
+func speakers(r *Script) string {
 	var out []string
 	for _, s := range r.Scenes {
-		var names []string
-		for n := range s.Chars {
-			names = append(names, n)
-		}
-		sort.Strings(names)
-		out = append(out, fmt.Sprint(names))
+		out = append(out, fmt.Sprint(s.Speakers()))
 	}
 	return strings.Join(out, " ")
 }
 
 // words lists the spoken word count of each scene.
-func words(r *ScriptReport) string {
+func words(r *Script) string {
 	var out []int
 	for _, s := range r.Scenes {
-		out = append(out, s.WordCount)
+		out = append(out, s.Words())
 	}
 	return fmt.Sprint(out)
 }
 
 // headers lists each scene heading, quoted.
-func headers(r *ScriptReport) string {
+func headers(r *Script) string {
 	var out []string
 	for _, s := range r.Scenes {
 		out = append(out, fmt.Sprintf("%q", s.Header))
@@ -60,31 +55,33 @@ func TestParsingRules(t *testing.T) {
 		known            bool
 	}{
 		{"P1", "presence once per scene", h + "BOB\nHi.\n\nAL\nHi.\n\nBOB\nHi.\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
-		{"P3", "wrapped parenthetical", h + "BOB\n(very long\nwrapped aside)\nHi.\n", words, "[1]", true},
+		{"P3", "wrapped parenthetical", h + "BOB\n(very long\nwrapped aside)\nHi.\n", words, "[1]", false},
 		{"P4", "speech before first heading", "BOB (V.O.)\nHi.\n\n" + h + "AL\nHi.\n", speakers, "[BOB] [AL]", false},
 		{"P5", "repeated headers", h + "BOB\nHi.\n\n" + h + "BOB\nHi.\n", speakers, "[BOB] [BOB]", false},
-		{"P6", "name containing LATER", cue("SLATER"), speakers, "[SLATER]", true},
-		{"P6", "name containing TAG", cue("MONTAGUE"), speakers, "[MONTAGUE]", true},
-		{"P6", "name containing SUPER", cue("SUPERMAN"), speakers, "[SUPERMAN]", true},
-		{"P7", "trailing period", cue("SAMMY JR."), speakers, "[SAMMY JR.]", true},
-		{"P7", "forced cue", cue("@McCLANE"), speakers, "[McCLANE]", true},
-		{"P7", "lower-case extension", cue("BOB (on phone)"), speakers, "[BOB]", true},
+		{"P6", "name containing LATER", cue("SLATER"), speakers, "[SLATER]", false},
+		{"P6", "name containing TAG", cue("MONTAGUE"), speakers, "[MONTAGUE]", false},
+		{"P6", "name containing SUPER", cue("SUPERMAN"), speakers, "[SUPERMAN]", false},
+		{"P7", "trailing period", cue("SAMMY JR."), speakers, "[SAMMY JR.]", false},
+		{"P7", "forced cue", cue("@McCLANE"), speakers, "[McCLANE]", false},
+		{"P7", "lower-case extension", cue("BOB (on phone)"), speakers, "[BOB]", false},
 		{"P8", "upper-case action", h + "He sees the sign\nDANGER\nand runs away fast.\n", speakers, "[]", false},
-		{"P9", "caret after extension", h + "BOB\nHi.\n\nAL (O.S.) ^\nHi.\n", speakers, "[AL BOB]", true},
-		{"P10", "byte order mark", "\xef\xbb\xbf" + h + "BOB\nHi.\n", headers, `"INT. A - DAY"`, true},
-		{"F1", "boneyard", h + "/*\nCUTGUY\nDeleted.\n*/\n\nBOB\nHi.\n", speakers, "[BOB]", true},
-		{"F2", "note in dialogue", h + "BOB\nHi [[fix this]] there.\n", words, "[2]", true},
-		{"F3", "section heading", h + "# TWO\nsection text\n", speakers, "[]", true},
-		{"F3", "page break", h + "====\ntext after break\n", speakers, "[]", true},
-		{"F4", "scene number", "INT. A - DAY #12#\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, true},
+		{"P9", "caret after extension", h + "BOB\nHi.\n\nAL (O.S.) ^\nHi.\n", speakers, "[AL BOB]", false},
+		{"P10", "byte order mark", "\xef\xbb\xbf" + h + "BOB\nHi.\n", headers, `"INT. A - DAY"`, false},
+		{"F1", "boneyard", h + "/*\nCUTGUY\nDeleted.\n*/\n\nBOB\nHi.\n", speakers, "[BOB]", false},
+		{"F2", "note in dialogue", h + "BOB\nHi [[fix this]] there.\n", words, "[2]", false},
+		{"F3", "section heading", h + "# TWO\nsection text\n", speakers, "[]", false},
+		{"F3", "page break", h + "====\ntext after break\n", speakers, "[]", false},
+		{"F4", "scene number", "INT. A - DAY #12#\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
 		{"F5", "continued heading", "INT. A - DAY (CONT'D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
-		{"F6", "forced action", h + "!BANG\nThe door falls.\n", speakers, "[]", true},
-		{"F7", "two-space line in dialogue", h + "BOB\nFirst part.\n  \nSecond part.\n", words, "[4]", true},
+		{"F6", "forced action", h + "!BANG\nThe door falls.\n", speakers, "[]", false},
+		{"F7", "two-space line in dialogue", h + "BOB\nFirst part.\n  \nSecond part.\n", words, "[4]", false},
+		{"F8", "indented script without a title page", "    BOB\n    Hi.\n", speakers, "[BOB]", false},
+		{"F8", "indented speech after the title page", "Title: X\n\n    BOB\n    Hi.\n", speakers, "[BOB]", false},
 	}
 
 	for _, c := range cases {
 		t.Run(c.id+" "+c.name, func(t *testing.T) {
-			r, err := ParseFountain(strings.NewReader(c.script))
+			r, err := Parse(strings.NewReader(c.script))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -103,20 +100,20 @@ func TestParsingRules(t *testing.T) {
 
 func TestLongLineIsNotSilentlyDropped(t *testing.T) { // P2
 	script := h + "BOB\nHi.\n\n" + strings.Repeat("a", 70000) + "\n\nINT. B - DAY\n\nAL\nHi.\n"
-	r, err := ParseFountain(strings.NewReader(script))
+	r, err := Parse(strings.NewReader(script))
 	if err == nil && speakers(r) != "[BOB] [AL]" {
 		t.Errorf("no error, but got %s", speakers(r))
 	}
 }
 
-func parseFile(t *testing.T, path string) *ScriptReport {
+func parseFile(t *testing.T, path string) *Script {
 	t.Helper()
 	f, err := os.Open(path)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	r, err := ParseFountain(f)
+	r, err := Parse(f)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,13 +129,9 @@ func TestStressScript(t *testing.T) {
 		t.Errorf("speakers: got %s, want %s", got, want)
 	}
 
-	t.Run("P3 word counts", func(t *testing.T) {
-		const want = "[37 23 17 18 0 6]"
-		if got := words(r); got != want {
-			t.Skipf("known defect P3: got %s, want %s", got, want)
-		}
-		t.Error("P3 now passes: replace this skip with a plain comparison")
-	})
+	if got, want := words(r), "[37 23 17 18 0 6]"; got != want {
+		t.Errorf("words: got %s, want %s", got, want)
+	}
 }
 
 // A baseline on a full-length script, when one is available locally.
@@ -151,11 +144,11 @@ func TestLocalFullScript(t *testing.T) {
 
 	together := 0
 	for _, s := range r.Scenes {
-		if s.Chars["EDWARD"] && s.Chars["WILL"] {
+		if names := s.Speakers(); slices.Contains(names, "EDWARD") && slices.Contains(names, "WILL") {
 			together++
 		}
 	}
-	got := fmt.Sprintf("%d scenes, %d characters, %d shared", len(r.Scenes), len(r.Characters), together)
+	got := fmt.Sprintf("%d scenes, %d characters, %d shared", len(r.Scenes), len(r.Characters()), together)
 	if want := "193 scenes, 47 characters, 13 shared"; got != want {
 		t.Errorf("got %s, want %s", got, want)
 	}

@@ -23,24 +23,31 @@ scrip2go's parser began as a copy of script-auditor's, and the two drifted apart
 - No third-party scripts in the repository. A full-length screenplay is used for
   local testing only, until a redistributable replacement exists.
 
-## 3. Parsing rules (target behavior)
+## 3. Parsing rules
 
-Section 6 lists where the code falls short.
+Each rule is under test in `fountain/`. Section 6 lists what is still open.
 
 | Element | Rule |
 |---|---|
 | Input | UTF-8, byte order mark ignored, any line length or a returned error |
-| Title page | Skipped, following the Fountain specification |
+| Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). Blank lines before it are allowed |
 | Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit. `#12#` numbers and `(CONT'D)` are separated from the header |
 | Scene identity | A sequence number, never the header text |
 | Before the first heading | Speech goes into a pre-scene, number 0 |
-| Character cue | Blank line before, non-blank line after, upper case apart from extensions. `@` forces a cue, for names such as `McCLANE`. Trailing periods (`SAMMY JR.`) are valid |
-| Not a cue | Transitions, shot headings, `!` forced action, and a blacklist matched on whole lines or defined prefixes, never substrings |
+| Character cue | Blank line before, non-blank line after, upper case apart from extensions, with at least one letter and no more than 50 bytes. `@` forces a cue, for names such as `McCLANE`, and skips these tests and the exclusions below. A trailing period (`SAMMY JR.`) is valid; an ellipsis is not |
+| Not a cue | Transitions, shot headings, `!` forced action, lines starting `>`, lines ending `:`, lines naming two people with `AND` or `&`, and a blacklist matched on whole lines or defined prefixes, never substrings |
 | Name | All extensions and the dual-dialogue `^` removed, in any order, including lower-case extensions |
-| Dialogue | Runs to the next blank line; a line of two spaces keeps the speech open |
-| Parentheticals | Kept apart from spoken text, including wrapped ones; never counted |
-| Notes, boneyard, sections, synopses, page breaks | Never speech and never cues |
+| Dialogue | Runs to the next blank line or scene heading; a line of exactly two spaces keeps the speech open; other whitespace-only lines are blank |
+| Parentheticals | Kept apart from spoken text, including wrapped ones; never counted. A line with speech beside the parentheses, or a parenthesis never closed, is all speech |
+| Notes, boneyard | Removed before anything else is read. A line they leave empty neither ends a speech nor counts as blank. A note cannot cross an empty line (two spaces keep it going). An unclosed `/*` or `[[` is ordinary text, so that nothing is silently lost |
+| Sections, synopses, page breaks | Any line starting `#` or `=` is dropped, even inside a speech, which continues |
 | Presence | A character is in a scene only if they speak in it |
+
+Limits that follow from these rules:
+
+- An upper-case line such as `ONE WEEK LATER` or `THE DOOR SLAMS.`, with a blank
+  line before and text straight after, is read as a cue.
+- An aside inside a spoken line, as in `(aside) Hi.`, is counted.
 
 ## 4. Casting and scheduling model
 
@@ -112,8 +119,7 @@ testdata/
 The packages stay outside `internal/` so that other tools can import
 `github.com/verkaro/fountain-tools/fountain`.
 
-The current model keeps only names and a word total per scene, which cannot
-produce the roles report. Proposed replacement, keeping each speech:
+The model keeps each speech, which the roles report needs:
 
 ```go
 type Script struct {
@@ -136,12 +142,17 @@ type Speech struct {
 }
 
 func Parse(r io.Reader) (*Script, error)
-func (s *Scene) Speakers() []string // sorted, derived from Speeches
-func (s Speech) Words() int         // spoken lines only
+func (s *Script) Characters() []string // sorted
+func (s *Scene) Speakers() []string    // sorted, derived from Speeches
+func (s *Scene) Words() int
+func (s Speech) Words() int            // spoken lines only
 ```
 
 Aliases and actor assignments belong above the parser, which reports names as
 written.
+
+`cmd/scrip2go` has golden tests of everything the command writes. After an
+intended change, run `go test ./cmd/scrip2go -update` and review the difference.
 
 ## 6. Known defects
 
@@ -151,21 +162,14 @@ gets and what it should get.
 | ID | Open defect |
 |---|---|
 | E3 | Resource IDs collide: `DR. LEE` and `DR LEE`; names in non-Latin scripts all become `actor_unknown`; accented letters are dropped |
-| P3 | Parentheticals are counted as spoken words |
-| P6 | Blacklist matches substrings: `SLATER`, `MONTAGUE`, `SUPERMAN` are lost |
-| P7 | Cues rejected: trailing period, `@` forced names, lower-case extensions |
-| P9 | `^` after an extension leaves the extension in the name |
-| P10 | A byte order mark hides a first-line scene heading |
-| F1 | Boneyard text is parsed |
-| F2 | Notes are counted as words |
-| F3 | Section headings and page breaks can become characters |
-| F4 | Scene numbers stay in the header |
-| F6 | `!` forced action can become a character |
-| F7 | A two-space line ends the speech |
-| F8 | The title page is guessed from `Key: value` lines (no test yet) |
 
-Fixed here: E1 (planners rejected tasks with several actors) and E2 (quotes or
-backslashes made strings unparsable).
+Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
+backslashes made strings unparsable), P3 (parentheticals counted), P6 (blacklist
+matched substrings), P7 (trailing period, `@` and lower-case extensions
+rejected), P9 (`^` after an extension), P10 (byte order mark), F1 (boneyard), F2
+(notes counted), F3 (sections and page breaks as characters), F4 (scene numbers
+in headers), F6 (forced action as a character), F7 (two-space line) and F8
+(guessed title page).
 
 Handled correctly and kept under test: presence once per scene (P1), long lines
 returning an error (P2), speech before the first heading (P4), repeated headers
@@ -195,8 +199,8 @@ The old script-auditor failed these; the port should not.
 ### Phase 1: correct output
 
 - [x] E1, E2, with an optional check against installed planners
-- [ ] New parser model
-- [ ] P3, P6, P7, P9, P10, F2, F3, F6
+- [x] New parser model, with golden tests of the command
+- [x] P3, P6, P7, P9, P10, F2, F3, F6
 - [ ] E3
 
 ### Phase 2: casting reports
@@ -206,7 +210,7 @@ The old script-auditor failed these; the port should not.
 
 ### Phase 3: coverage and casting data
 
-- [ ] F1, F4, F7, F8
+- [x] F1, F4, F7, F8
 - [ ] Aliases and group-role exclusion
 - [ ] Role-to-actor mapping input
 

@@ -190,7 +190,7 @@ func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]b
 	principals := sortedPrincipals(task.Actors, principalSet)
 	supporting := sortedSupporting(task.Actors, principalSet)
 
-	pEffort := SceneEffort(task.Scene.WordCount, opts.WordsPerHour, opts.MinEffort)
+	pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
 	dep := resolveDep(task.DependsOn, resolvedID, opts.SplitOverdubs)
 
 	if opts.SplitOverdubs && len(supporting) > 0 && len(principals) > 0 {
@@ -260,7 +260,7 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWei
 	for _, b := range blocks {
 		appearsInBlock := make(map[string]bool)
 		for _, task := range b.Tasks {
-			pEffort := SceneEffort(task.Scene.WordCount, opts.WordsPerHour, opts.MinEffort)
+			pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
 			oEffort := math.Max(opts.MinEffort, math.Round(pEffort*overdubRatio*10)/10)
 
 			principals := sortedPrincipals(task.Actors, principalSet)

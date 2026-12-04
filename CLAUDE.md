@@ -7,7 +7,8 @@ Read `docs/knowledge-base.md` first: decisions, parsing rules, defects and plan.
 ```bash
 make build   # ./scrip2go
 make test    # go vet and go test
-go test -v ./fountain/   # skipped cases are the open parser defects
+go test -v ./...         # skipped cases are the open defects
+go test ./cmd/scrip2go -update   # re-record golden output; review the diff
 ```
 
 ## Layout

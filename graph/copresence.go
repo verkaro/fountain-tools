@@ -22,14 +22,14 @@ type CoPresenceGraph struct {
 }
 
 // BuildGraph constructs the co-presence graph from a parsed script.
-func BuildGraph(report *fountain.ScriptReport) *CoPresenceGraph {
+func BuildGraph(script *fountain.Script) *CoPresenceGraph {
 	g := &CoPresenceGraph{
 		Actors: make(map[string]bool),
 		Adj:    make(map[string]map[string]bool),
 	}
 
-	for _, scene := range report.Scenes {
-		chars := sortedKeys(scene.Chars)
+	for _, scene := range script.Scenes {
+		chars := scene.Speakers()
 		for _, c := range chars {
 			g.Actors[c] = true
 		}
@@ -107,11 +107,11 @@ type taskRef struct {
 // Principal blocks are sorted by first scene number.
 // Solo blocks (empty signature) appear last; each solo task independently depends on
 // the nearest prior principal task by scene number.
-func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block, []ActorWeight) {
+func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []ActorWeight) {
 	// Step 1: Count scene appearances per actor, mark principals.
 	counts := make(map[string]int)
-	for _, scene := range report.Scenes {
-		for actor := range scene.Chars {
+	for _, scene := range script.Scenes {
+		for _, actor := range scene.Speakers() {
 			counts[actor]++
 		}
 	}
@@ -137,12 +137,12 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 	}
 	sigMap := make(map[string]*sigEntry)
 
-	for _, scene := range report.Scenes {
-		if len(scene.Chars) == 0 {
+	for _, scene := range script.Scenes {
+		if len(scene.Speeches) == 0 {
 			continue
 		}
 		var principals []string
-		for actor := range scene.Chars {
+		for _, actor := range scene.Speakers() {
 			if isPrincipal[actor] {
 				principals = append(principals, actor)
 			}
@@ -218,7 +218,7 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 		var prevTaskID string
 
 		for _, scene := range grp.scenes {
-			for a := range scene.Chars {
+			for _, a := range scene.Speakers() {
 				allActors[a] = true
 			}
 
@@ -238,16 +238,16 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 				dependsOn = lastTaskID
 			}
 
-			actorsCopy := make(map[string]bool)
-			for a := range scene.Chars {
-				actorsCopy[a] = true
+			actors := make(map[string]bool)
+			for _, a := range scene.Speakers() {
+				actors[a] = true
 			}
 
 			task := &SceneTask{
 				ID:        taskID,
 				Label:     label,
 				Scene:     scene,
-				Actors:    actorsCopy,
+				Actors:    actors,
 				DependsOn: dependsOn,
 			}
 			tasks = append(tasks, task)
@@ -279,12 +279,12 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 		var soloTasks []*SceneTask
 
 		for _, scene := range soloGroup.scenes {
-			for a := range scene.Chars {
+			for _, a := range scene.Speakers() {
 				allActors[a] = true
 			}
 
 			var taskID string
-			sceneActors := sortedKeys(scene.Chars)
+			sceneActors := scene.Speakers()
 			if len(sceneActors) == 1 {
 				taskID = fmt.Sprintf("scene_solo_%s_s%03d", actorSlug(sceneActors[0]), scene.Number)
 			} else {
@@ -307,16 +307,16 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 				}
 			}
 
-			actorsCopy := make(map[string]bool)
-			for a := range scene.Chars {
-				actorsCopy[a] = true
+			actors := make(map[string]bool)
+			for _, a := range scene.Speakers() {
+				actors[a] = true
 			}
 
 			soloTasks = append(soloTasks, &SceneTask{
 				ID:        taskID,
 				Label:     label,
 				Scene:     scene,
-				Actors:    actorsCopy,
+				Actors:    actors,
 				DependsOn: dependsOn,
 			})
 		}
