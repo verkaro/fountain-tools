@@ -179,8 +179,9 @@ cmd/script-auditor/
 testdata/
 ```
 
-The packages stay outside `internal/` so that other tools can import
-`github.com/verkaro/fountain-tools/fountain`.
+The library packages stay outside `internal/` so that other tools can import
+`github.com/verkaro/fountain-tools/fountain`. `internal/newfile` serves only the
+commands.
 
 The model keeps each speech, which the roles report needs:
 
