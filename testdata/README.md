@@ -8,6 +8,7 @@
 | `names.fountain` | Names that would collide or lose letters as identifiers |
 | `ensemble.fountain`, `ensemble.cast` | Aliases and group roles |
 | `hamlet.fountain` | *Hamlet*, the full-length script. See below |
+| `hamlet-convert/` | The scripts that made and check `hamlet.fountain` |
 | `golden/` | What `scrip2go` and `script-auditor` write for the scripts above |
 | `local/` | Not tracked. Put full-length scripts here that must not be published |
 
@@ -46,3 +47,22 @@ How the conversion writes it:
   Endnote references are left out.
 
 The expected values in the tests are what these tools read from the file.
+
+To make the file again, from the top of this repository (the converter will not
+replace an existing file):
+
+```bash
+git clone https://github.com/standardebooks/william-shakespeare_hamlet /tmp/se-hamlet
+git -C /tmp/se-hamlet checkout 55d4c40320819408a035793fd5eccfab0d7688d0
+python3 -I testdata/hamlet-convert/convert.py /tmp/se-hamlet/src/epub/text \
+    55d4c40320819408a035793fd5eccfab0d7688d0 /tmp/hamlet.fountain
+cmp /tmp/hamlet.fountain testdata/hamlet.fountain
+```
+
+`check.py` compares each speaker's speeches and words with the source, without
+using the converter's code:
+
+```bash
+go run ./cmd/script-auditor -o /tmp/hamlet-roles.csv testdata/hamlet.fountain
+python3 -I testdata/hamlet-convert/check.py /tmp/se-hamlet/src/epub/text /tmp/hamlet-roles.csv
+```

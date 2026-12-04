@@ -306,8 +306,8 @@ allowing for continued speeches and counting a shared speech for each speaker.
 Speech counts compared locally with Open Source Shakespeare agree for many parts
 and differ for others, partly where shared speeches are counted differently. The
 conversion did not lose or move speeches, but the differences have not been traced
-one by one. The converter is a local script, kept untracked in
-`testdata/local/hamlet-convert/`.
+one by one. The converter and the check are in
+`testdata/hamlet-convert/`.
 
 ### Chosen during the work, open to change
 
