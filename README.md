@@ -6,16 +6,16 @@ scripts, sharing one parser.
 | Command | State |
 |---|---|
 | `scrip2go` | Turns a script into a `.tjp` recording estimate |
-| casting reports (roles, scenes, doubling) | Not ported yet |
+| `script-auditor` | Casting reports: roles, scenes and doubling, as CSV |
 
-Check the cast list from `-inspect` before relying on a schedule: some
-upper-case action can still look like a character cue
+Check the cast list (`scrip2go -inspect`, or the `roles` report) before relying
+on either: some upper-case action can still look like a character cue
 ([parsing rules](docs/knowledge-base.md#3-parsing-rules)).
 
 ## Build
 
 ```bash
-make build   # builds ./scrip2go
+make build   # builds ./scrip2go and ./script-auditor
 make test
 ```
 
@@ -47,6 +47,29 @@ leave them out. The load summary comment at the end of the file includes
 everyone.
 
 The result is an estimate to review and edit, not an optimized schedule.
+
+## script-auditor
+
+```bash
+./script-auditor script.fountain                              # roles
+./script-auditor -report scenes script.fountain
+./script-auditor -report candidates -o doubling.csv script.fountain
+```
+
+| Report | One row per |
+|---|---|
+| `roles` | Character: words, speeches, share of dialogue, scenes |
+| `scenes` | Scene: speakers, cast size, words |
+| `doubling` | Pair of characters: shared scenes, whether one actor can take both |
+| `candidates` | Pair that can double, with the size of each part |
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-report` | `roles` | Which report to write |
+| `-o` | standard output | Output file; an existing file is not replaced |
+
+Flags go before the script name; `-` reads the script from standard input. Only
+speaking characters count as being in a scene.
 
 ## License
 

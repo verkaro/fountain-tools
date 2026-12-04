@@ -5,10 +5,10 @@ Read `docs/knowledge-base.md` first: decisions, parsing rules, defects and plan.
 ## Commands
 
 ```bash
-make build   # ./scrip2go
+make build   # ./scrip2go and ./script-auditor
 make test    # go vet and go test
 go test -v ./...         # skipped cases are the open defects
-go test ./cmd/scrip2go -update   # re-record golden output; review the diff
+go test ./cmd/... -update        # re-record golden output; review the diff
 ```
 
 ## Layout
@@ -16,7 +16,8 @@ go test ./cmd/scrip2go -update   # re-record golden output; review the diff
 - `fountain/` is the only code that reads `.fountain` files
 - `graph/` groups scenes into recording blocks
 - `emit/` writes `.tjp`
-- `cmd/scrip2go/` is the command
+- `report/` builds the casting reports
+- `cmd/scrip2go/` and `cmd/script-auditor/` are the commands
 
 ## Constraints
 

@@ -2,6 +2,7 @@ package graph
 
 import (
 	"github.com/verkaro/fountain-tools/fountain"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -29,17 +30,28 @@ func TestBuildGraph_Basic(t *testing.T) {
 	if !g.Actors["ALICE"] || !g.Actors["BOB"] || !g.Actors["CAROL"] {
 		t.Error("all actors should be in graph")
 	}
-	if !g.Adj["ALICE"]["BOB"] {
+	if g.Adj["ALICE"]["BOB"] != 1 {
 		t.Error("ALICE and BOB should be co-present")
 	}
-	if !g.Adj["ALICE"]["CAROL"] {
+	if g.Adj["ALICE"]["CAROL"] != 1 {
 		t.Error("ALICE and CAROL should be co-present")
 	}
-	if g.Adj["BOB"]["CAROL"] {
+	if g.Adj["BOB"]["CAROL"] != 0 {
 		t.Error("BOB and CAROL should NOT be co-present")
 	}
 	if len(g.Edges) != 2 {
 		t.Errorf("expected 2 edges, got %d", len(g.Edges))
+	}
+}
+
+func TestBuildGraph_CountsScenesNotSpeeches(t *testing.T) {
+	g := BuildGraph(makeScript(
+		makeScene(1, "INT. A", "ALICE", "BOB", "ALICE", "BOB", "ALICE"),
+		makeScene(2, "INT. A", "BOB", "ALICE"),
+	))
+	want := []Edge{{A: "ALICE", B: "BOB", Shared: 2}}
+	if !slices.Equal(g.Edges, want) || g.Adj["ALICE"]["BOB"] != 2 || g.Adj["BOB"]["ALICE"] != 2 {
+		t.Errorf("got %v %v", g.Edges, g.Adj)
 	}
 }
 

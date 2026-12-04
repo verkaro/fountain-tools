@@ -10,52 +10,45 @@ import (
 
 // Edge represents a co-presence relationship between two actors.
 type Edge struct {
-	A, B string
+	A, B   string // A sorts before B
+	Shared int    // number of scenes in which both speak
 }
 
 // CoPresenceGraph is an adjacency list of co-presence edges.
 type CoPresenceGraph struct {
 	Actors map[string]bool
-	Edges  []Edge
-	// Adj[A][B] = true iff A and B share at least one scene.
-	Adj map[string]map[string]bool
+	Edges  []Edge // sorted by A, then B
+	// Adj[A][B] is the number of scenes A and B share; 0 if they never meet.
+	Adj map[string]map[string]int
 }
 
 // BuildGraph constructs the co-presence graph from a parsed script.
 func BuildGraph(script *fountain.Script) *CoPresenceGraph {
 	g := &CoPresenceGraph{
 		Actors: make(map[string]bool),
-		Adj:    make(map[string]map[string]bool),
+		Adj:    make(map[string]map[string]int),
 	}
 
 	for _, scene := range script.Scenes {
-		chars := scene.Speakers()
-		for _, c := range chars {
-			g.Actors[c] = true
-		}
-		for i := 0; i < len(chars); i++ {
-			for j := i + 1; j < len(chars); j++ {
-				a, b := chars[i], chars[j]
+		chars := scene.Speakers() // each once, however often they speak
+		for _, a := range chars {
+			g.Actors[a] = true
+			for _, b := range chars {
+				if a == b {
+					continue
+				}
 				if g.Adj[a] == nil {
-					g.Adj[a] = make(map[string]bool)
+					g.Adj[a] = make(map[string]int)
 				}
-				if g.Adj[b] == nil {
-					g.Adj[b] = make(map[string]bool)
-				}
-				g.Adj[a][b] = true
-				g.Adj[b][a] = true
+				g.Adj[a][b]++
 			}
 		}
 	}
 
-	seen := make(map[string]bool)
 	for a, neighbors := range g.Adj {
-		for b := range neighbors {
-			key := a + "\x00" + b
-			rkey := b + "\x00" + a
-			if !seen[key] && !seen[rkey] {
-				seen[key] = true
-				g.Edges = append(g.Edges, Edge{A: a, B: b})
+		for b, shared := range neighbors {
+			if a < b {
+				g.Edges = append(g.Edges, Edge{A: a, B: b, Shared: shared})
 			}
 		}
 	}

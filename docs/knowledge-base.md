@@ -8,8 +8,8 @@ Two earlier tools are being combined here:
 
 - **scrip2go** turns a script into a recording estimate. Its code and tests are
   the starting point of this repository.
-- **script-auditor** produced casting reports: roles, scenes and doubling. Its
-  features are still to be ported.
+- **script-auditor** produced casting reports: roles, scenes and doubling. They
+  are rebuilt here on the shared parser.
 
 scrip2go's parser began as a copy of script-auditor's, and the two drifted apart.
 
@@ -51,13 +51,24 @@ Limits that follow from these rules:
 
 ## 4. Casting and scheduling model
 
-### Casting reports (to be ported)
+### Casting reports
+
+`script-auditor -report <name>` writes one report as CSV.
 
 | Report | Contents |
 |---|---|
-| Roles | Words, speeches, share of dialogue, scene count per character |
-| Scenes | Speakers in each scene |
-| Doubling | Every pair with its shared scene count; zero means one actor can take both |
+| `roles` (default) | Words, speeches, share of dialogue and scene count per character; most words first, ties by name |
+| `scenes` | Every scene with its speakers (separated by `; `), cast size and words |
+| `doubling` | Every pair with its shared scene count; zero means one actor can take both |
+| `candidates` | Only the pairs with no shared scene, with each part's words and scenes |
+
+The command writes to standard output, or with `-o` to a new file; it never
+replaces a file. It exits non-zero for an unknown report or a failed write. The
+old tool's `all` report, which wrote three files into the current directory, was
+not carried over.
+
+Doubling looks only at shared scenes. It does not consider whether two voices are
+too alike, or a quick change between neighboring scenes.
 
 Aliases (a character at two ages, say) and group roles (`THE CROWD`) need input
 from the user.
@@ -117,9 +128,9 @@ roles to actors.
 fountain/            the only code that reads .fountain files
 graph/               co-presence and recording blocks
 emit/                .tjp output
-report/              casting reports (to come)
+report/              casting reports
 cmd/scrip2go/
-cmd/script-auditor/  (to come)
+cmd/script-auditor/
 testdata/
 ```
 
@@ -158,8 +169,8 @@ func (s Speech) Words() int            // spoken lines only
 Aliases and actor assignments belong above the parser, which reports names as
 written.
 
-`cmd/scrip2go` has golden tests of everything the command writes. After an
-intended change, run `go test ./cmd/scrip2go -update` and review the difference.
+Both commands have golden tests of what they write. After an intended change, run
+`go test ./cmd/... -update` and review the difference.
 
 ## 6. Known defects
 
@@ -182,14 +193,13 @@ returning an error (P2), speech before the first heading (P4), repeated headers
 
 ### Requirements for the casting reports
 
-The old script-auditor failed these; the port should not.
+The old script-auditor failed these. The port meets them, under test.
 
-- Count shared scenes once per scene. `graph.BuildGraph` records only whether two
-  actors meet, so it needs counts.
+- Count shared scenes once per scene (`graph.BuildGraph` holds the counts).
 - Identify scenes by number.
 - Give output a stable order, including ties.
 - Exit non-zero for an unknown report name or a failed write.
-- Do not silently overwrite files in the current directory.
+- Do not silently overwrite files.
 - Call the count of dialogue blocks "speeches".
 
 ## 7. Plan
@@ -209,8 +219,8 @@ The old script-auditor failed these; the port should not.
 
 ### Phase 2: casting reports
 
-- [ ] Roles, scenes and doubling on the shared parser
-- [ ] A doubling view showing candidates only
+- [x] Roles, scenes and doubling on the shared parser
+- [x] A doubling view showing candidates only
 
 ### Phase 3: coverage and casting data
 
