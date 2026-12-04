@@ -116,16 +116,21 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 
 	// Project declaration.
 	fmt.Fprintf(w, "project \"%s\" %s  # TODO: replace with confirmed start date\n",
-		opts.ProjectName, opts.StartDate)
+		tjpString(opts.ProjectName), opts.StartDate)
 	fmt.Fprintf(w, "\n")
 
 	// Resources section.
 	fmt.Fprintf(w, "# --- RESOURCES ---\n")
 	for _, actor := range sortedActors {
 		id := resourceID(actor)
-		fmt.Fprintf(w, "resource %s \"%s\"\n", id, actor)
+		fmt.Fprintf(w, "resource %s \"%s\"\n", id, tjpString(actor))
 	}
 	fmt.Fprintf(w, "\n")
+
+	sceneCounts := make(map[string]int, len(weights))
+	for _, aw := range weights {
+		sceneCounts[aw.Name] = aw.SceneCount
+	}
 
 	// resolvedID maps base task ID → the actual task ID that dependents should use.
 	// In split mode, a scene with supporting actors maps to its _p task ID.
@@ -157,7 +162,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "\n")
 
 		for _, task := range b.Tasks {
-			emitSceneTask(w, task, principalSet, opts, resolvedID)
+			emitSceneTask(w, task, principalSet, sceneCounts, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
@@ -167,7 +172,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "# --- SOLO SUPPORTING SCENES ---\n")
 		fmt.Fprintf(w, "\n")
 		for _, task := range soloBlock.Tasks {
-			emitSceneTask(w, task, principalSet, opts, resolvedID)
+			emitSceneTask(w, task, principalSet, sceneCounts, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
@@ -181,7 +186,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 }
 
 // emitSceneTask emits one scene task (or two, if split). It updates resolvedID.
-func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]bool, opts TJPOptions, resolvedID map[string]string) {
+func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]bool, sceneCounts map[string]int, opts TJPOptions, resolvedID map[string]string) {
 	principals := sortedPrincipals(task.Actors, principalSet)
 	supporting := sortedSupporting(task.Actors, principalSet)
 
@@ -195,18 +200,18 @@ func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]b
 		oEffort := math.Max(opts.MinEffort, math.Round(pEffort*overdubRatio*10)/10)
 
 		// Principal task.
-		fmt.Fprintf(w, "task %s \"%s — principals\" {\n", pID, task.Label)
+		fmt.Fprintf(w, "task %s \"%s — principals\" {\n", pID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", pEffort)
-		fmt.Fprintf(w, "    allocate %s\n", actorListStr(principals))
+		emitAllocate(w, principals, sceneCounts)
 		if dep != "" {
 			fmt.Fprintf(w, "    depends %s\n", dep)
 		}
 		fmt.Fprintf(w, "}\n")
 
 		// Overdub task.
-		fmt.Fprintf(w, "task %s \"%s — overdubs\" {\n", oID, task.Label)
+		fmt.Fprintf(w, "task %s \"%s — overdubs\" {\n", oID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", oEffort)
-		fmt.Fprintf(w, "    allocate %s\n", actorListStr(supporting))
+		emitAllocate(w, supporting, sceneCounts)
 		fmt.Fprintf(w, "    depends %s\n", pID)
 		fmt.Fprintf(w, "}\n")
 
@@ -214,16 +219,10 @@ func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]b
 		resolvedID[task.ID] = pID
 	} else {
 		// No split: emit single task.
-		allSceneActors := sortedKeys(task.Actors)
-		actorIDs := make([]string, len(allSceneActors))
-		for i, a := range allSceneActors {
-			actorIDs[i] = resourceID(a)
-		}
-
 		taskID := taskIdentifier(task.ID)
-		fmt.Fprintf(w, "task %s \"%s\" {\n", taskID, task.Label)
+		fmt.Fprintf(w, "task %s \"%s\" {\n", taskID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", pEffort)
-		fmt.Fprintf(w, "    allocate %s\n", strings.Join(actorIDs, ", "))
+		emitAllocate(w, sortedKeys(task.Actors), sceneCounts)
 		if dep != "" {
 			fmt.Fprintf(w, "    depends %s\n", dep)
 		}
@@ -363,12 +362,39 @@ func sortedSupporting(actors map[string]bool, principalSet map[string]bool) []st
 	return out
 }
 
-func actorListStr(actors []string) string {
-	ids := make([]string, len(actors))
-	for i, a := range actors {
-		ids[i] = resourceID(a)
+// emitAllocate writes the allocate line for a task. q28e and q28p accept one
+// resource per task, so the actor with the most scenes (ties broken by name) is
+// allocated and everyone else is listed in a comment. Planner load figures
+// therefore leave those others out. actors must be sorted by name.
+func emitAllocate(w io.Writer, actors []string, sceneCounts map[string]int) {
+	if len(actors) == 0 {
+		return
 	}
-	return strings.Join(ids, ", ")
+	primary := 0
+	for i, a := range actors {
+		if sceneCounts[a] > sceneCounts[actors[primary]] {
+			primary = i
+		}
+	}
+
+	var others []string
+	for i, a := range actors {
+		if i != primary {
+			others = append(others, resourceID(a))
+		}
+	}
+
+	fmt.Fprintf(w, "    allocate %s", resourceID(actors[primary]))
+	if len(others) > 0 {
+		fmt.Fprintf(w, "  # also requires: %s", strings.Join(others, ", "))
+	}
+	fmt.Fprintln(w)
+}
+
+// tjpString makes s safe inside a quoted .tjp string. The planners' string
+// syntax has no escapes, so the offending characters are substituted.
+func tjpString(s string) string {
+	return strings.NewReplacer(`"`, "'", `\`, "/").Replace(s)
 }
 
 // resourceID converts an actor name to a valid q28e/q28p resource identifier.
