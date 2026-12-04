@@ -1,0 +1,162 @@
+package fountain
+
+import (
+	"fmt"
+	"os"
+	"sort"
+	"strings"
+	"testing"
+)
+
+// The parsing rules in docs/knowledge-base.md, as tests. A case with known set
+// is a defect that is not fixed yet: it is skipped while it fails, and fails
+// once it passes so that the flag gets removed. Skips therefore list what is
+// left to do.
+
+type view func(*ScriptReport) string
+
+// speakers lists who speaks in each scene, e.g. "[AL BOB] []".
+func speakers(r *ScriptReport) string {
+	var out []string
+	for _, s := range r.Scenes {
+		var names []string
+		for n := range s.Chars {
+			names = append(names, n)
+		}
+		sort.Strings(names)
+		out = append(out, fmt.Sprint(names))
+	}
+	return strings.Join(out, " ")
+}
+
+// words lists the spoken word count of each scene.
+func words(r *ScriptReport) string {
+	var out []int
+	for _, s := range r.Scenes {
+		out = append(out, s.WordCount)
+	}
+	return fmt.Sprint(out)
+}
+
+// headers lists each scene heading, quoted.
+func headers(r *ScriptReport) string {
+	var out []string
+	for _, s := range r.Scenes {
+		out = append(out, fmt.Sprintf("%q", s.Header))
+	}
+	return strings.Join(out, " ")
+}
+
+const h = "INT. A - DAY\n\n"
+
+// cue is a one-scene script with a single speech under the given cue line.
+func cue(line string) string { return h + line + "\nHi.\n" }
+
+func TestParsingRules(t *testing.T) {
+	cases := []struct {
+		id, name, script string
+		view             view
+		want             string
+		known            bool
+	}{
+		{"P1", "presence once per scene", h + "BOB\nHi.\n\nAL\nHi.\n\nBOB\nHi.\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
+		{"P3", "wrapped parenthetical", h + "BOB\n(very long\nwrapped aside)\nHi.\n", words, "[1]", true},
+		{"P4", "speech before first heading", "BOB (V.O.)\nHi.\n\n" + h + "AL\nHi.\n", speakers, "[BOB] [AL]", false},
+		{"P5", "repeated headers", h + "BOB\nHi.\n\n" + h + "BOB\nHi.\n", speakers, "[BOB] [BOB]", false},
+		{"P6", "name containing LATER", cue("SLATER"), speakers, "[SLATER]", true},
+		{"P6", "name containing TAG", cue("MONTAGUE"), speakers, "[MONTAGUE]", true},
+		{"P6", "name containing SUPER", cue("SUPERMAN"), speakers, "[SUPERMAN]", true},
+		{"P7", "trailing period", cue("SAMMY JR."), speakers, "[SAMMY JR.]", true},
+		{"P7", "forced cue", cue("@McCLANE"), speakers, "[McCLANE]", true},
+		{"P7", "lower-case extension", cue("BOB (on phone)"), speakers, "[BOB]", true},
+		{"P8", "upper-case action", h + "He sees the sign\nDANGER\nand runs away fast.\n", speakers, "[]", false},
+		{"P9", "caret after extension", h + "BOB\nHi.\n\nAL (O.S.) ^\nHi.\n", speakers, "[AL BOB]", true},
+		{"P10", "byte order mark", "\xef\xbb\xbf" + h + "BOB\nHi.\n", headers, `"INT. A - DAY"`, true},
+		{"F1", "boneyard", h + "/*\nCUTGUY\nDeleted.\n*/\n\nBOB\nHi.\n", speakers, "[BOB]", true},
+		{"F2", "note in dialogue", h + "BOB\nHi [[fix this]] there.\n", words, "[2]", true},
+		{"F3", "section heading", h + "# TWO\nsection text\n", speakers, "[]", true},
+		{"F3", "page break", h + "====\ntext after break\n", speakers, "[]", true},
+		{"F4", "scene number", "INT. A - DAY #12#\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, true},
+		{"F5", "continued heading", "INT. A - DAY (CONT'D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
+		{"F6", "forced action", h + "!BANG\nThe door falls.\n", speakers, "[]", true},
+		{"F7", "two-space line in dialogue", h + "BOB\nFirst part.\n  \nSecond part.\n", words, "[4]", true},
+	}
+
+	for _, c := range cases {
+		t.Run(c.id+" "+c.name, func(t *testing.T) {
+			r, err := ParseFountain(strings.NewReader(c.script))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := c.view(r)
+			switch {
+			case c.known && got == c.want:
+				t.Errorf("%s now passes: set known to false", c.id)
+			case c.known:
+				t.Skipf("known defect %s: got %s, want %s", c.id, got, c.want)
+			case got != c.want:
+				t.Errorf("got %s, want %s", got, c.want)
+			}
+		})
+	}
+}
+
+func TestLongLineIsNotSilentlyDropped(t *testing.T) { // P2
+	script := h + "BOB\nHi.\n\n" + strings.Repeat("a", 70000) + "\n\nINT. B - DAY\n\nAL\nHi.\n"
+	r, err := ParseFountain(strings.NewReader(script))
+	if err == nil && speakers(r) != "[BOB] [AL]" {
+		t.Errorf("no error, but got %s", speakers(r))
+	}
+}
+
+func parseFile(t *testing.T, path string) *ScriptReport {
+	t.Helper()
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r, err := ParseFountain(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return r
+}
+
+// Expected values for stress.fountain were counted by hand.
+func TestStressScript(t *testing.T) {
+	r := parseFile(t, "../testdata/stress.fountain")
+
+	want := "[ALICE BOB] [ALICE BOB] [ALICE CHARLIE] [BOB DAVE] [] [ALICE BOB CHARLIE]"
+	if got := speakers(r); got != want {
+		t.Errorf("speakers: got %s, want %s", got, want)
+	}
+
+	t.Run("P3 word counts", func(t *testing.T) {
+		const want = "[37 23 17 18 0 6]"
+		if got := words(r); got != want {
+			t.Skipf("known defect P3: got %s, want %s", got, want)
+		}
+		t.Error("P3 now passes: replace this skip with a plain comparison")
+	})
+}
+
+// A baseline on a full-length script, when one is available locally.
+func TestLocalFullScript(t *testing.T) {
+	const path = "../testdata/local/Big-Fish.fountain"
+	if _, err := os.Stat(path); err != nil {
+		t.Skip("no local full-length script")
+	}
+	r := parseFile(t, path)
+
+	together := 0
+	for _, s := range r.Scenes {
+		if s.Chars["EDWARD"] && s.Chars["WILL"] {
+			together++
+		}
+	}
+	got := fmt.Sprintf("%d scenes, %d characters, %d shared", len(r.Scenes), len(r.Characters), together)
+	if want := "193 scenes, 47 characters, 13 shared"; got != want {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
