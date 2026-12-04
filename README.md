@@ -92,4 +92,5 @@ but a group speaks, the schedule books the group. Details are in the
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The test script `testdata/hamlet.fountain` comes
+from elsewhere; see [testdata/README.md](testdata/README.md#hamlet).

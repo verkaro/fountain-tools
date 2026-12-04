@@ -20,8 +20,12 @@ scrip2go's parser began as a copy of script-auditor's, and the two drifted apart
   speech, so it counts.
 - A `.tjp` task allocates one actor and lists the others in a comment. Support for
   several actors in the planners may come later.
-- No third-party scripts in the repository. A full-length screenplay is used for
-  local testing only, until a redistributable replacement exists.
+- A third-party script is committed only if its text may be redistributed, with
+  its source and license noted in `testdata/README.md`. The full-length test
+  script is a *Hamlet* converted from Standard Ebooks. Other full-length scripts
+  are used for local testing only.
+- Tests do not quote Open Source Shakespeare's figures, which are CC BY-NC 4.0.
+  Committed tests record what these tools read.
 - Aliases and group roles are given in a cast file (section 4).
 - script-auditor's SQL report script and network viewer are not rebuilt. The
   `candidates` report answers the doubling question.
@@ -273,34 +277,37 @@ The old script-auditor failed these. The port meets them, under test.
 - [ ] A full user manual
 - [x] Decide whether to rebuild the old SQL report script and network viewer
       (no)
-- [ ] A redistributable full-length test script, so a fresh clone has that
-      coverage (candidates below; none adopted)
+- [x] A redistributable full-length test script, so a fresh clone has that
+      coverage (`testdata/hamlet.fountain`)
 
 ### Test script candidates (researched 2026-12-04)
 
 | Candidate | Licence as stated by its source | Trial parse and notes |
 |---|---|---|
 | [Barrier_15 episode 1](https://github.com/Barrier15/Scripts) | "Creative Commons Attribution-ShareAlike 4.0 International License" | Native Fountain. 27 speaking roles, 115 scenes, about 10,200 spoken words; no junk names seen. No published counts to check against |
-| Hamlet, converted here from [Standard Ebooks](https://standardebooks.org/ebooks/william-shakespeare/hamlet) | Their work: "dedicated to the public domain via the CC0 1.0 Universal Public Domain Dedication"; the text "is thought to be free of copyright restrictions in the United States" | Needs a conversion. [Open Source Shakespeare](https://www.opensourceshakespeare.org/views/plays/characters/chardisplay.php?WorkID=hamlet) publishes speech counts to compare; its data is CC BY-NC 4.0 |
+| Hamlet, converted here from [Standard Ebooks](https://standardebooks.org/ebooks/william-shakespeare/hamlet) | Their work: "dedicated to the public domain via the CC0 1.0 Universal Public Domain Dedication"; the text "is thought to be free of copyright restrictions in the United States" | **Adopted.** Needs a conversion. [Open Source Shakespeare](https://www.opensourceshakespeare.org/views/plays/characters/chardisplay.php?WorkID=hamlet) publishes speech counts to compare; its data is CC BY-NC 4.0 |
 | [Hamlet in red-yarn-reader](https://github.com/kyefox/red-yarn-reader), converted from the same edition | No licence on the repository | 39 names, including joint ones such as `A / B`; 20 scenes. 13 of 18 speech counts match Open Source Shakespeare exactly |
 | [PlayShakespeare.com-Fountain](https://github.com/severdia/PlayShakespeare.com-Fountain) | "GFDL License 1.3" (in the file) | Acts and scenes are sections, so the play reads as one scene; `^5`-style markers count as words |
 | [fountain.io samples](https://fountain.io/syntax/) | None stated for the samples | Only Big Fish is full length |
 
 ## 8. Where things stand
 
-Paused 2026-12-04. Update this section as items close.
+As of 2026-12-04. Update this section as items close.
 
-Phases 0–2 are done, and Phase 3 apart from role-to-actor mapping. All tests
-pass, and no defect is open. With the local script and both planners present,
-nothing is skipped; elsewhere the tests that need them are.
+Phases 0–2 are done, Phase 3 apart from role-to-actor mapping, and the
+full-length test script of Phase 4. All tests pass, and no defect is open. Tests
+that need a local script or an installed planner are skipped without it.
 
-### Waiting on a decision
+### The converted Hamlet
 
-1. **Public test script.** Suggested: commit a *Hamlet* converted here from
-   Standard Ebooks, and use Barrier_15 only as a local check. Other options:
-   adopt Barrier_15 too, or write an original script under MIT.
-2. If a third-party text is adopted, whether to relax "no third-party scripts"
-   (section 2 and `CLAUDE.md`) to allow it with its license noted.
+How it is written is described in `testdata/README.md`. Its speech and word
+counts for each speaker matched a separate count of the source's table cells,
+allowing for continued speeches and counting a shared speech for each speaker.
+Speech counts compared locally with Open Source Shakespeare agree for many parts
+and differ for others, partly where shared speeches are counted differently. The
+conversion did not lose or move speeches, but the differences have not been traced
+one by one. The converter is a local script, kept untracked in
+`testdata/local/hamlet-convert/`.
 
 ### Chosen during the work, open to change
 
@@ -309,18 +316,12 @@ nothing is skipped; elsewhere the tests that need them are.
   allocates exactly one.
 - A cue followed only by a parenthetical, such as `(gasps)`, counts as speaking
   in the scene, with no words.
+- *Hamlet* has no cast file, so `ALL` and `DANES` are counted as characters.
 
 ### Next
 
-1. Add the chosen test script. For a converted *Hamlet*:
-   - Take the text from Standard Ebooks. Its page links a source repository,
-     which has not been examined yet.
-   - Write ordinary upper-case cues, so that unforced cues are tested. The
-     existing conversion forces every name with `@`.
-   - Record golden files, and compare speech counts with Open Source
-     Shakespeare. Whether tests may quote its CC BY-NC figures is undecided.
-2. The user manual, once command options are settled.
-3. Role-to-actor mapping, when its input format is decided.
+1. The user manual, once command options are settled.
+2. Role-to-actor mapping, when its input format is decided.
 
 Trial downloads of the candidates are kept untracked in
 `testdata/local/candidates/`.

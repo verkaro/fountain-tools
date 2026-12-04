@@ -24,8 +24,10 @@ go test ./cmd/... -update        # re-record golden output; review the diff
 ## Constraints
 
 - Standard library only; `go.mod` stays at `go 1.22` unless newer features are needed
-- This repository is public. Do not commit third-party scripts, local paths or
-  host names. Put unpublishable test scripts in `testdata/local/`, which is ignored
+- This repository is public. Commit a third-party script only if its text may be
+  redistributed, and note its source and license in `testdata/README.md`. Do not
+  commit local paths or host names. Put unpublishable test scripts in
+  `testdata/local/`, which is ignored
 - A `.tjp` task allocates exactly one resource
 - Only speaking characters count as in a scene
 - When a defect is fixed, set `known: false` in its test and update the knowledge base

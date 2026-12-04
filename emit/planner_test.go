@@ -14,7 +14,7 @@ const localScript = "../testdata/local/Big-Fish.fountain"
 // TestPlannersAcceptOutput feeds generated files to whichever planners are
 // installed.
 func TestPlannersAcceptOutput(t *testing.T) {
-	scripts := []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain"}
+	scripts := []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain", "../testdata/hamlet.fountain"}
 	if _, err := os.Stat(localScript); err == nil {
 		scripts = append(scripts, localScript)
 	}
