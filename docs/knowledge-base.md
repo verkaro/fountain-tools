@@ -217,7 +217,11 @@ Both commands have golden tests of what they write. After an intended change, ru
 ## 6. Known defects
 
 A new defect goes in as a skipped test, so that `go test -v ./...` shows what it
-gets and what it should get. None is open.
+gets and what it should get.
+
+| ID | Open defect |
+|---|---|
+| F11 | A line inside a speech that starts like a scene heading (`Est ce que.`) ends the speech and starts a scene. The Fountain specification requires a blank line before and after a heading |
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
 backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
@@ -270,11 +274,12 @@ The old script-auditor failed these. The port meets them, under test.
 - [x] F1, F4, F7, F8
 - [x] Aliases and group-role exclusion
 - [x] F9, F10
+- [ ] F11
 - [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
 
-- [ ] A full user manual
+- [x] A full user manual (`docs/manual.md`)
 - [x] Decide whether to rebuild the old SQL report script and network viewer
       (no)
 - [x] A redistributable full-length test script, so a fresh clone has that
@@ -295,8 +300,9 @@ The old script-auditor failed these. The port meets them, under test.
 As of 2026-12-04. Update this section as items close.
 
 Phases 0–2 are done, Phase 3 apart from role-to-actor mapping, and the
-full-length test script of Phase 4. All tests pass, and no defect is open. Tests
-that need a local script or an installed planner are skipped without it.
+full-length test script and user manual of Phase 4. All tests pass, and F11 is the
+one open defect. Tests that need a local script or an installed planner are
+skipped without it.
 
 ### The converted Hamlet
 
@@ -318,9 +324,21 @@ one by one. The converter and the check are in
   in the scene, with no words.
 - *Hamlet* has no cast file, so `ALL` and `DANES` are counted as characters.
 
+### Found while writing the manual
+
+Not yet decided whether these are defects. The manual describes what happens now.
+
+- `scrip2go` replaces an existing output file; `script-auditor` refuses to.
+- `scrip2go` does not check `-start-date`, `-words-per-hour` or `-min-effort`.
+  With `-words-per-hour 0`, `-inspect` reports infinite hours while the written
+  file uses 150. A `-min-effort` of 0 is written as the default.
+- An overdub task at the default minimum of 0.25 is written as `effort 0.2h`.
+- With `-split-overdubs`, neither the closing task count nor the `-inspect`
+  totals include the overdub tasks.
+
 ### Next
 
-1. The user manual, once command options are settled.
+1. Fix F11.
 2. Role-to-actor mapping, when its input format is decided.
 
 Trial downloads of the candidates are kept untracked in

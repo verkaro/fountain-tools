@@ -21,6 +21,9 @@ make test
 
 Requires Go 1.22 or later. No external dependencies.
 
+The [user manual](docs/manual.md) covers both commands, the cast file and how a
+script is read.
+
 ## scrip2go
 
 ```bash
