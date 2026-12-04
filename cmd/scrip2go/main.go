@@ -1,22 +1,26 @@
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/emit"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/graph"
+	"github.com/verkaro/fountain-tools/internal/newfile"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 func main() {
 	var (
-		outputPath      = flag.String("o", "", "Output .tjp path (default: <script-stem>.tjp)")
+		outputPath      = flag.String("o", "", "Output .tjp path, which must not exist yet (default: <script-stem>.tjp)")
 		startDate       = flag.String("start-date", "2026-01-01", "Project start date (YYYY-MM-DD)")
 		principalScenes = flag.Int("principal-scenes", 5, "Min scene count for an actor to be a principal anchor")
 		wordsPerHour    = flag.Float64("words-per-hour", 150.0, "Spoken words per studio hour (effort calibration)")
@@ -35,6 +39,11 @@ func main() {
 		os.Exit(1)
 	}
 	scriptPath := args[0]
+
+	if err := checkValues(*startDate, *wordsPerHour, *minEffort, *principalScenes); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
 
 	// Open and parse source file.
 	f, err := os.Open(scriptPath)
@@ -70,8 +79,15 @@ func main() {
 	// Cluster into blocks (needed for both inspect and emit).
 	blocks, weights := graph.ClusterBlocks(script, *principalScenes)
 
+	// The settings that decide how much work there is.
+	effort := emit.TJPOptions{
+		WordsPerHour:  *wordsPerHour,
+		MinEffort:     *minEffort,
+		SplitOverdubs: *splitOverdubs,
+	}
+
 	if *inspect {
-		printInspection(blocks, weights, *principalScenes, *wordsPerHour, *minEffort)
+		printInspection(blocks, weights, *principalScenes, effort)
 		return
 	}
 
@@ -90,13 +106,6 @@ func main() {
 	base := filepath.Base(scriptPath)
 	projectName := strings.TrimSuffix(base, filepath.Ext(base))
 
-	out, err := os.Create(outPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error creating %s: %v\n", outPath, err)
-		os.Exit(1)
-	}
-	defer out.Close()
-
 	opts := emit.TJPOptions{
 		ProjectName:     projectName,
 		SourceFile:      scriptPath,
@@ -108,20 +117,63 @@ func main() {
 		LoadSummary:     true,
 	}
 
-	if err := emit.EmitTJP(out, blocks, weights, opts); err != nil {
-		fmt.Fprintf(os.Stderr, "Error writing %s: %v\n", outPath, err)
+	err = newfile.Create(outPath, func(w io.Writer) error {
+		// EmitTJP does not check each write; the buffer keeps the first error.
+		buffered := bufio.NewWriter(w)
+		if err := emit.EmitTJP(buffered, blocks, weights, opts); err != nil {
+			return err
+		}
+		return buffered.Flush()
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 
-	numTasks := 0
-	for _, b := range blocks {
-		numTasks += len(b.Tasks)
-	}
+	scenes, overdubs, _ := workload(blocks, effort)
 	fmt.Fprintf(os.Stderr, "%d tasks, %d actors → %s\n",
-		numTasks, len(script.Characters()), outPath)
+		scenes+overdubs, len(script.Characters()), outPath)
 }
 
-func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, wordsPerHour, minEffort float64) {
+// leastEffort is the smallest -min-effort. Efforts are kept in tenths of an hour,
+// so much less would round to nothing.
+const leastEffort = 0.1
+
+// checkValues rejects flag values that would give a meaningless schedule.
+func checkValues(startDate string, wordsPerHour, minEffort float64, principalScenes int) error {
+	if _, err := time.Parse("2006-01-02", startDate); err != nil {
+		return fmt.Errorf("-start-date %q is not a date written as YYYY-MM-DD", startDate)
+	}
+	// Written this way round so that NaN fails too.
+	if !(wordsPerHour > 0) || math.IsInf(wordsPerHour, 0) {
+		return fmt.Errorf("-words-per-hour must be a number above zero, not %v", wordsPerHour)
+	}
+	if !(minEffort >= leastEffort) || math.IsInf(minEffort, 0) {
+		return fmt.Errorf("-min-effort must be a number of at least %v, not %v", leastEffort, minEffort)
+	}
+	if principalScenes < 1 {
+		return fmt.Errorf("-principal-scenes must be at least 1, not %d", principalScenes)
+	}
+	return nil
+}
+
+// workload counts the scene tasks and the overdub tasks split from them, and adds
+// up the hours of both.
+func workload(blocks []graph.Block, opts emit.TJPOptions) (scenes, overdubs int, hours float64) {
+	for _, b := range blocks {
+		for _, task := range b.Tasks {
+			scenes++
+			hours += emit.SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
+			if extra, split := emit.Overdub(b, task, opts); split {
+				overdubs++
+				hours += extra
+			}
+		}
+	}
+	return scenes, overdubs, hours
+}
+
+func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, opts emit.TJPOptions) {
 	// Build helper maps.
 	principalSet := make(map[string]bool)
 	for _, w := range weights {
@@ -197,10 +249,7 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 
 	fmt.Printf("RECORDING BLOCKS\n")
 	for idx, b := range principalBlocks {
-		estHours := 0.0
-		for _, task := range b.Tasks {
-			estHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
-		}
+		_, _, estHours := workload([]graph.Block{*b}, opts)
 		fmt.Printf("  Block %d:  %-25s %d scenes   est. %.1fh\n",
 			idx+1, b.Label, len(b.Tasks), estHours)
 		for _, task := range b.Tasks {
@@ -260,16 +309,13 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	if soloBlock != nil {
 		numSolo = len(soloBlock.Tasks)
 	}
-	numTotal := 0
-	totalHours := 0.0
-	for _, b := range blocks {
-		for _, task := range b.Tasks {
-			numTotal++
-			totalHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
-		}
-	}
+	scenes, overdubs, totalHours := workload(blocks, opts)
 	fmt.Printf("TOTALS\n")
-	fmt.Printf("  Blocks: %d   Solo scenes: %d   Total tasks: %d\n", numBlocks, numSolo, numTotal)
+	fmt.Printf("  Blocks: %d   Solo scenes: %d   Total tasks: %d", numBlocks, numSolo, scenes+overdubs)
+	if opts.SplitOverdubs {
+		fmt.Printf("  (%d principal + %d overdub)", scenes, overdubs)
+	}
+	fmt.Printf("\n")
 	fmt.Printf("  Estimated recording hours: %.1fh  (not counting breaks, setup, direction)\n", totalHours)
 }
 

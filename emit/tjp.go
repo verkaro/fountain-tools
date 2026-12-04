@@ -83,7 +83,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		}
 		for _, task := range b.Tasks {
 			numBase++
-			if opts.SplitOverdubs && b.Signature != "" && hasSupportingActors(task.Actors, principalSet) {
+			if _, split := Overdub(b, task, opts); split {
 				numOverdub++
 			}
 		}
@@ -184,7 +184,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "\n")
 
 		for _, task := range b.Tasks {
-			emitSceneTask(w, task, principalSet, book, opts, resolvedID)
+			emitSceneTask(w, *b, task, principalSet, book, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
@@ -194,7 +194,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "# --- SOLO SUPPORTING SCENES ---\n")
 		fmt.Fprintf(w, "\n")
 		for _, task := range soloBlock.Tasks {
-			emitSceneTask(w, task, principalSet, book, opts, resolvedID)
+			emitSceneTask(w, *soloBlock, task, principalSet, book, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
@@ -208,18 +208,17 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 }
 
 // emitSceneTask emits one scene task (or two, if split). It updates resolvedID.
-func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]bool, book booking, opts TJPOptions, resolvedID map[string]string) {
+func emitSceneTask(w io.Writer, b graph.Block, task *graph.SceneTask, principalSet map[string]bool, book booking, opts TJPOptions, resolvedID map[string]string) {
 	principals := sortedPrincipals(task.Actors, principalSet)
 	supporting := sortedSupporting(task.Actors, principalSet)
 
 	pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
 	dep := resolveDep(task.DependsOn, resolvedID, opts.SplitOverdubs)
 
-	if opts.SplitOverdubs && len(supporting) > 0 && len(principals) > 0 {
+	if oEffort, split := Overdub(b, task, opts); split {
 		// Split into _p and _o tasks.
 		pID := taskIdentifier(task.ID + "_p")
 		oID := taskIdentifier(task.ID + "_o")
-		oEffort := math.Max(opts.MinEffort, math.Round(pEffort*overdubRatio*10)/10)
 
 		// Principal task.
 		fmt.Fprintf(w, "task %s \"%s — principals\" {\n", pID, tjpString(task.Label))
@@ -296,12 +295,11 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, sceneCounts map[string]i
 		appearsInBlock := make(map[string]bool)
 		for _, task := range b.Tasks {
 			pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
-			oEffort := math.Max(opts.MinEffort, math.Round(pEffort*overdubRatio*10)/10)
 
 			principals := sortedPrincipals(task.Actors, principalSet)
 			supporting := sortedSupporting(task.Actors, principalSet)
 
-			if opts.SplitOverdubs && b.Signature != "" && len(supporting) > 0 && len(principals) > 0 {
+			if oEffort, split := Overdub(b, task, opts); split {
 				for _, a := range principals {
 					actorPrincipalHours[a] += pEffort
 					appearsInBlock[a] = true
@@ -369,14 +367,18 @@ func SceneEffort(wordCount int, wordsPerHour, minEffort float64) float64 {
 	return math.Round(e*10) / 10
 }
 
-// hasSupportingActors returns true if any actor in the scene is not a principal.
-func hasSupportingActors(actors map[string]bool, principalSet map[string]bool) bool {
-	for a := range actors {
-		if !principalSet[a] {
-			return true
-		}
+// Overdub reports whether SplitOverdubs makes two tasks of a scene in block b,
+// one with principals and others in it, and if so the effort of the second.
+func Overdub(b graph.Block, task *graph.SceneTask, opts TJPOptions) (float64, bool) {
+	// Every scene of a block has the block's principals, and any other speaker
+	// is supporting. A solo block has no principals.
+	if !opts.SplitOverdubs || len(b.Principals) == 0 || len(task.Actors) == len(b.Principals) {
+		return 0, false
 	}
-	return false
+	whole := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
+	// Rounded after the minimum is applied, as SceneEffort does, so that a
+	// minimum of 0.25 is not then written as 0.2.
+	return math.Round(math.Max(opts.MinEffort, whole*overdubRatio)*10) / 10, true
 }
 
 func sortedPrincipals(actors map[string]bool, principalSet map[string]bool) []string {

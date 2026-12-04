@@ -1,0 +1,34 @@
+=== stdout ===
+ACTOR WEIGHTS
+  Principal actors (>= 2 scenes):
+    JOSÉ                   3 scenes   ████████████████████
+
+  Supporting actors (< 2 scenes):
+    DR LEE                 1 scenes
+    DR. LEE                1 scenes
+    JOSE                   1 scenes
+    R TASK                 1 scenes
+    TASK                   1 scenes
+    THE VERY LONG NAMED KEEPER OF THE NORTHERN DOOR   1 scenes
+    THE VERY LONG NAMED KEEPER OF THE NORTHERN GATE   1 scenes
+    ИВАН                   1 scenes
+    ОЛЬГА                  1 scenes
+
+RECORDING BLOCKS
+  Block 1:  JOSÉ                      3 scenes   est. 1.8h
+    Sc.1    INT. CAFÉ "EL RINCÓN" - DAY         DR LEE, DR. LEE, JOSE, JOSÉ
+    Sc.2    EXT. КУХНЯ - NIGHT                  JOSÉ, ИВАН, ОЛЬГА
+    Sc.3    INT. HALL - DAY                     JOSÉ, R TASK, TASK, THE VERY LONG NAMED KEEPER OF THE NORTHERN DOOR, THE VERY LONG NAMED KEEPER OF THE NORTHERN GATE
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  Sc.1    INT. CAFÉ "EL RINCÓN" - DAY         principal: JOSÉ   overdub: DR LEE, DR. LEE, JOSE
+  Sc.2    EXT. КУХНЯ - NIGHT                  principal: JOSÉ   overdub: ИВАН, ОЛЬГА
+  Sc.3    INT. HALL - DAY                     principal: JOSÉ   overdub: R TASK, TASK, THE VERY LONG NAMED KEEPER OF THE NORTHERN DOOR, THE VERY LONG NAMED KEEPER OF THE NORTHERN GATE
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  (none)
+
+TOTALS
+  Blocks: 1   Solo scenes: 0   Total tasks: 6  (3 principal + 3 overdub)
+  Estimated recording hours: 1.8h  (not counting breaks, setup, direction)
+=== stderr ===

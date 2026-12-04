@@ -39,13 +39,13 @@ Each rule is under test in `fountain/`. Section 6 lists what is still open.
 |---|---|
 | Input | UTF-8, byte order mark ignored, any line length or a returned error |
 | Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). A line of two spaces inside an indented value does not end it. Blank lines before it are allowed |
-| Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit in any alphabet. `#12#` numbers and `(CONT'D)`, with a straight or typographic apostrophe, are separated from the header |
+| Scene heading | A line with a blank line before it (or first in the file, or straight after the title page) that starts `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit in any alphabet. `#12#` numbers and `(CONT'D)`, with a straight or typographic apostrophe, are separated from the header. The blank line that the specification also wants after a heading is not required, so that a heading with action straight below it still starts its scene |
 | Scene identity | A sequence number, never the header text |
 | Before the first heading | Speech goes into a pre-scene, number 0 |
 | Character cue | Blank line before, non-blank line after, upper case apart from extensions, with at least one letter and no more than 50 bytes. `@` forces a cue, for names such as `McCLANE`, and skips these tests and the exclusions below. A trailing period (`SAMMY JR.`) is valid; an ellipsis is not |
 | Not a cue | Transitions, shot headings, `!` forced action, lines starting `>`, lines ending `:`, lines naming two people with `AND` or `&`, and a blacklist matched on whole lines or defined prefixes, never substrings |
 | Name | All extensions and the dual-dialogue `^` removed, in any order, including lower-case extensions |
-| Dialogue | Runs to the next blank line or scene heading; a line of exactly two spaces keeps the speech open; other whitespace-only lines are blank |
+| Dialogue | Runs to the next blank line, so a line in it that looks like a heading is speech; a line of exactly two spaces keeps the speech open; other whitespace-only lines are blank |
 | Parentheticals | Kept apart from spoken text, including wrapped ones; never counted. A line with speech beside the parentheses, or a parenthesis never closed, is all speech |
 | Notes, boneyard | Removed before anything else is read. A line they leave empty neither ends a speech nor counts as blank. A note cannot cross an empty line (two spaces keep it going). An unclosed `/*` or `[[` is ordinary text, so that nothing is silently lost |
 | Sections, synopses, page breaks | Any line starting `#` or `=` is dropped, even inside a speech, which continues |
@@ -121,12 +121,16 @@ feature needs more than a file reader.
 - Effort per scene is `max(min_effort, words / words_per_hour)`, rounded to 0.1 h.
   Defaults: 150 words per hour, 0.25 h minimum.
 - `-split-overdubs` splits mixed scenes into a principal task and an overdub task
-  at 60% of the effort (rounded, not below the minimum). Later scenes depend on
+  at 60% of the effort (not below the minimum, then rounded to 0.1 h). Inspection
+  totals and task counts include the overdub tasks. Later scenes depend on
   the principal task.
 - Each task allocates the actor with the most scenes, ties broken by name.
 - Group roles are left out of all of the above except effort (see the cast file).
 - The result is an estimate for a producer to edit. The default start date is a
   placeholder.
+- `scrip2go` never replaces a file, so that edits are not lost.
+- It rejects a start date not written as `YYYY-MM-DD`, words per hour not above
+  zero, a minimum effort under 0.1 and a principal threshold under 1.
 
 Starting points for calibration (rules of thumb, not measured):
 
@@ -169,13 +173,15 @@ graph/               co-presence and recording blocks
 emit/                .tjp output
 cast/                aliases and group roles, applied to a parsed script
 report/              casting reports
+internal/newfile/    writes output files without replacing any
 cmd/scrip2go/
 cmd/script-auditor/
 testdata/
 ```
 
-The packages stay outside `internal/` so that other tools can import
-`github.com/verkaro/fountain-tools/fountain`.
+The library packages stay outside `internal/` so that other tools can import
+`github.com/verkaro/fountain-tools/fountain`. `internal/newfile` serves only the
+commands.
 
 The model keeps each speech, which the roles report needs:
 
@@ -217,11 +223,7 @@ Both commands have golden tests of what they write. After an intended change, ru
 ## 6. Known defects
 
 A new defect goes in as a skipped test, so that `go test -v ./...` shows what it
-gets and what it should get.
-
-| ID | Open defect |
-|---|---|
-| F11 | A line inside a speech that starts like a scene heading (`Est ce que.`) ends the speech and starts a scene. The Fountain specification requires a blank line before and after a heading |
+gets and what it should get. None is open.
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
 backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
@@ -230,8 +232,9 @@ matched substrings), P7 (trailing period, `@` and lower-case extensions
 rejected), P9 (`^` after an extension), P10 (byte order mark), F1 (boneyard), F2
 (notes counted), F3 (sections and page breaks as characters), F4 (scene numbers
 in headers), F6 (forced action as a character), F7 (two-space line), F8 (guessed
-title page), F9 (forced headings starting with a non-ASCII letter) and F10
-(`(CONT’D)` left in the heading).
+title page), F9 (forced headings starting with a non-ASCII letter), F10
+(`(CONT’D)` left in the heading) and F11 (a speech line starting like a heading
+ended the speech).
 
 Handled correctly and kept under test: presence once per scene (P1), long lines
 returning an error (P2), speech before the first heading (P4), repeated headers
@@ -274,7 +277,7 @@ The old script-auditor failed these. The port meets them, under test.
 - [x] F1, F4, F7, F8
 - [x] Aliases and group-role exclusion
 - [x] F9, F10
-- [ ] F11
+- [x] F11
 - [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
@@ -300,46 +303,86 @@ The old script-auditor failed these. The port meets them, under test.
 As of 2026-12-04. Update this section as items close.
 
 Phases 0–2 are done, Phase 3 apart from role-to-actor mapping, and the
-full-length test script and user manual of Phase 4. All tests pass, and F11 is the
-one open defect. Tests that need a local script or an installed planner are
-skipped without it.
+full-length test script and user manual of Phase 4. All tests pass, and no defect
+is open. The work is in three pull requests, none merged, and review has been put
+off for now.
 
-### The converted Hamlet
+### Waiting on review
 
-How it is written is described in `testdata/README.md`. Its speech and word
-counts for each speaker matched a separate count of the source's table cells,
-allowing for continued speeches and counting a shared speech for each speaker.
-Speech counts compared locally with Open Source Shakespeare agree for many parts
-and differ for others, partly where shared speeches are counted differently. The
-conversion did not lose or move speeches, but the differences have not been traced
-one by one. The converter and the check are in
-`testdata/hamlet-convert/`.
+Remove this subsection once the pull requests are merged.
 
-### Chosen during the work, open to change
+| Pull request | Branch, into | Commits | Contents |
+|---|---|---|---|
+| [#1](https://github.com/verkaro/fountain-tools/pull/1) | `shared-parser` into `main` | 9 | Shared parser, schedule fixes, casting reports, cast files, *Hamlet* |
+| [#2](https://github.com/verkaro/fountain-tools/pull/2) | `user-manual` into `shared-parser` | 1 | User manual |
+| [#3](https://github.com/verkaro/fountain-tools/pull/3) | `option-fixes` into `user-manual` | 6 | Four fixes, and these notes |
 
-- A scene where only a group speaks books the group. Leaving such a task without
-  a resource would also work in both planners, but breaks the rule that a task
-  allocates exactly one.
-- A cue followed only by a parenthetical, such as `(gasps)`, counts as speaking
-  in the scene, with no words.
-- *Hamlet* has no cast file, so `ALL` and `DANES` are counted as characters.
+Merge in that order with merge commits, not squashed or rebased, since each
+branch builds on the one before. After each merge, change the base of the next
+pull request to `main` and check that it still shows the number of commits above.
 
-### Found while writing the manual
+Until #3 is merged, `main` and the lower branches hold older versions of this file
+and of the manual.
 
-Not yet decided whether these are defects. The manual describes what happens now.
+#### What to look at
 
-- `scrip2go` replaces an existing output file; `script-auditor` refuses to.
-- `scrip2go` does not check `-start-date`, `-words-per-hour` or `-min-effort`.
-  With `-words-per-hour 0`, `-inspect` reports infinite hours while the written
-  file uses 150. A `-min-effort` of 0 is written as the default.
-- An overdub task at the default minimum of 0.25 is written as `effort 0.2h`.
-- With `-split-overdubs`, neither the closing task count nor the `-inspect`
-  totals include the overdub tasks.
+In #1, most of the changed lines are *Hamlet* and golden files.
+
+- [ ] **Parsing rules** (section 3, `fountain/`), including the limits listed
+      there, against the way your scripts are written.
+- [ ] **Third-party text.** `testdata/hamlet.fountain` is not under the MIT
+      license; its terms are in `testdata/README.md`. The rule that allows it is
+      in section 2 and `CLAUDE.md`.
+- [ ] **Casting and scheduling** (section 4): the reports, the cast file and how
+      resource IDs are made.
+- [ ] **User manual** (`docs/manual.md`, #2 as changed by #3). Its words-per-hour
+      table is rules of thumb, not measurements.
+- [ ] **Scene headings** (#3) now need a blank line before them. Where one is
+      missing, the scene silently joins the one before. Compare scene counts from
+      `script-auditor -report scenes` on your own scripts.
+- [ ] **Existing files** (#3): `scrip2go` no longer replaces one, and has no flag
+      to force it. Anything that regenerates a `.tjp` has to remove it first or
+      name another.
+- [ ] **Split overdubs** (#3): task counts and `-inspect` totals now include the
+      overdub tasks, and an overdub at the default minimum is `0.3h`, not `0.2h`.
+      Local golden files of split runs need recording again.
+
+#### Choices made during the work, open to change
+
+- [ ] A scene where only a group speaks books the group. Leaving such a task
+      without a resource would also work in both planners, but breaks the rule
+      that a task allocates exactly one.
+- [ ] A cue followed only by a parenthetical, such as `(gasps)`, counts as
+      speaking in the scene, with no words.
+- [ ] The Fountain specification also wants a blank line after a scene heading.
+      It is not required here, so that action straight below a heading is
+      harmless.
+- [ ] `-min-effort` must be at least 0.1, and `-principal-scenes` at least 1.
+- [ ] In *Hamlet*, a shared speech is dual dialogue, so its words count for each
+      speaker; a speech resumed after a stage direction counts twice as a speech;
+      and, with no cast file, `ALL` and `DANES` are counted as characters.
+
+#### How far it has been checked
+
+- Nothing has had a human review. The repository has no automated checks on
+  GitHub; tests have been run by hand.
+- `make test` passed on a fresh clone with Go 1.22.12 and Go 1.24.4. Tests that
+  need a local script are skipped there, and those that need a planner are
+  skipped where it is not installed. With both present, nothing was skipped.
+- `q28e` and `q28p` accept the generated files. The manual's `track` and `review`
+  steps were tried on two made-up durations, not on a real production.
+  TaskJuggler 3 is untested.
+- The converted *Hamlet* is described in `testdata/README.md`, with the scripts
+  that make and check it. For each speaker, its speech and word counts matched a
+  separate count of the source's table cells, allowing for continued and shared
+  speeches. Speech counts compared locally with Open Source Shakespeare agree for
+  many parts and differ for others, partly over shared speeches; the differences
+  have not been traced one by one.
 
 ### Next
 
-1. Fix F11.
-2. Role-to-actor mapping, when its input format is decided.
+1. Review and merge the pull requests.
+2. Role-to-actor mapping: not now. Its input format is undecided.
 
 Trial downloads of the candidates are kept untracked in
 `testdata/local/candidates/`.

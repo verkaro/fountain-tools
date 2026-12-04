@@ -55,12 +55,12 @@ but silent is not counted. A voice-over, `(V.O.)`, is speech and counts.
 | In the script | How it is read |
 |---|---|
 | Title page | Skipped |
-| Scene heading | A line starting `INT`, `EXT`, `EST`, `I/E`, `INT/EXT` or `EXT/INT`, then `.`, a space or `/`, in upper or lower case. Or `.` followed by a letter or digit, to force one |
+| Scene heading | A line with a blank line before it, starting `INT`, `EXT`, `EST`, `I/E`, `INT/EXT` or `EXT/INT`, then `.`, a space or `/`, in upper or lower case. Or `.` followed by a letter or digit, to force one |
 | Scene numbers | Scenes are numbered in order. A `#12#` on the heading is listed as the script number |
 | Speech before the first heading | Kept, as scene 0 |
 | Character cue | A line in upper case, with a blank line before it and text on the next line, no longer than 50 bytes. Extensions such as `(O.S.)` or `(on phone)` are not part of the name |
 | `@McCLANE` | Forces a cue, for a name that is not all upper case |
-| Dialogue | Everything up to the next blank line or scene heading. A line of exactly two spaces keeps the speech going |
+| Dialogue | Everything up to the next blank line. A line of exactly two spaces keeps the speech going |
 | Dual dialogue, `^` | Both characters speak |
 | Parentheticals | On their own lines, they are not counted as spoken words |
 | Notes `[[ ]]`, boneyard `/* */` | Ignored |
@@ -78,8 +78,8 @@ Watch for these:
   it on its own line.
 - A shared cue such as `ANNA / BEN` is read as one name. Write two speeches, the
   second marked `^`.
-- A line of dialogue that starts like a scene heading, such as `Est ...`, ends
-  the speech and starts a scene.
+- A scene heading with no blank line before it is not seen, and its scene joins
+  the one before.
 
 ## Casting reports
 
@@ -142,16 +142,16 @@ or an actor can change between neighbouring scenes, is for you to judge.
 ./scrip2go -o hamlet.tjp testdata/hamlet.fountain     # write the schedule
 ```
 
-> **`scrip2go` replaces an existing output file without asking.** If you have
-> edited a `.tjp`, write a new run to a different name with `-o`.
+Neither command replaces an existing file, so a `.tjp` you have edited is safe. To
+run again, give another name with `-o`, or remove the old file.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-o` | `<script name>.tjp`, in the current directory | Output file |
-| `-start-date` | `2026-01-01` | Project start, as `YYYY-MM-DD`. It is not checked |
-| `-principal-scenes` | `5` | Scenes needed to count as a principal |
-| `-words-per-hour` | `150` | Spoken words per studio hour. Give a number above zero |
-| `-min-effort` | `0.25` | Least hours for a scene |
+| `-o` | `<script name>.tjp`, in the current directory | Output file. An existing file is never replaced |
+| `-start-date` | `2026-01-01` | Project start, as `YYYY-MM-DD` |
+| `-principal-scenes` | `5` | Scenes needed to count as a principal; at least 1 |
+| `-words-per-hour` | `150` | Spoken words per studio hour; above zero |
+| `-min-effort` | `0.25` | Least hours for a scene; at least 0.1 |
 | `-split-overdubs` | off | Separate tasks for principals and the rest |
 | `-cast` | none | [Cast file](#cast-file) |
 | `-inspect` | off | Print the analysis and write nothing |
@@ -182,7 +182,8 @@ TOTALS
   Estimated recording hours: 197.1h  (not counting breaks, setup, direction)
 ```
 
-These totals never include the extra overdub tasks of `-split-overdubs`.
+With `-split-overdubs`, the totals and each block's estimate include the overdub
+tasks.
 
 ### The project file
 
@@ -207,10 +208,8 @@ in it.
 
 With `-split-overdubs`, a scene with both principals and others becomes two
 tasks. The principals' task keeps the scene's effort. The overdub task adds 60%
-of it (not less than the minimum), so the total goes up. At the default minimum
-of 0.25 hours, an overdub task is written as `0.2h`. Later scenes wait only for
-the principals. The task count printed when the command finishes does not
-include the overdub tasks; the comment at the top of the file does.
+of it (not less than the minimum, and rounded to a tenth of an hour), so the
+total goes up. Later scenes wait only for the principals.
 
 ### Choosing words per hour
 

@@ -82,7 +82,11 @@ func TestParsingRules(t *testing.T) {
 		{"F9", "ellipsis is not a forced heading", h + "BOB\nHi.\n\n...and then\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
 		{"F10", "continued heading with a typographic apostrophe", "INT. A - DAY (CONT’D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
 		{"F10", "lower case, typographic apostrophe", "INT. A - DAY (cont’d)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
-		{"F11", "speech line starting like a heading", h + "BOB\nHello.\nEst ce que.\nMore.\n", words, "[5]", true},
+		{"F11", "speech line starting like a heading", h + "BOB\nHello.\nEst ce que.\nMore.\n", words, "[5]", false},
+		{"F11", "first line of a speech starting like a heading", h + "BOB\nEst ce que.\n", words, "[3]", false},
+		{"F11", "heading straight after action", h + "BOB\nHi.\n\nHe goes.\nINT. B - DAY\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
+		{"F11", "heading straight after the title page", "Title: X\nINT. A - DAY\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
+		{"F11", "heading with text straight after it", "INT. A - DAY\nHe sits.\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
 	}
 
 	for _, c := range cases {

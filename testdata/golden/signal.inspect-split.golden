@@ -1,0 +1,30 @@
+=== stdout ===
+ACTOR WEIGHTS
+  Principal actors (>= 2 scenes):
+    BEN                    2 scenes   ████████████████████
+    CHLOE                  2 scenes   ████████████████████
+    MAYA                   2 scenes   ████████████████████
+
+  Supporting actors (< 2 scenes):
+    ALEX                   1 scenes
+    SAM                    1 scenes
+
+RECORDING BLOCKS
+  Block 1:  BEN + MAYA                1 scenes   est. 1.0h
+    Sc.1    INT. BREAK ROOM - DAY               ALEX, BEN, MAYA
+  Block 2:  CHLOE                     1 scenes   est. 1.0h
+    Sc.2    INT. SERVER CLOSET - LATER          CHLOE, SAM
+  Block 3:  BEN + CHLOE + MAYA        1 scenes   est. 0.6h
+    Sc.3    EXT. ROOFTOP - NIGHT                BEN, CHLOE, MAYA
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  Sc.1    INT. BREAK ROOM - DAY               principal: BEN, MAYA   overdub: ALEX
+  Sc.2    INT. SERVER CLOSET - LATER          principal: CHLOE   overdub: SAM
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  (none)
+
+TOTALS
+  Blocks: 3   Solo scenes: 0   Total tasks: 5  (3 principal + 2 overdub)
+  Estimated recording hours: 2.6h  (not counting breaks, setup, direction)
+=== stderr ===

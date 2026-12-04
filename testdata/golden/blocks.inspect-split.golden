@@ -1,0 +1,34 @@
+=== stdout ===
+ACTOR WEIGHTS
+  Principal actors (>= 2 scenes):
+    HOST                   4 scenes   ████████████████████
+    GUEST                  3 scenes   ███████████████
+    TECHNICIAN             2 scenes   ██████████
+
+  Supporting actors (< 2 scenes):
+    ANNOUNCER              1 scenes
+    DIRECTOR               1 scenes
+    PIGEON FANCIER         1 scenes
+
+RECORDING BLOCKS
+  Block 1:  GUEST + HOST              2 scenes   est. 0.6h
+    Sc.1    INT. STUDIO - DAY                   GUEST, HOST
+    Sc.5    INT. STUDIO - LATER                 GUEST, HOST
+  Block 2:  GUEST + HOST + TECHNICIAN 1 scenes   est. 0.3h
+    Sc.3    INT. STUDIO - DAY                   GUEST, HOST, TECHNICIAN
+  Block 3:  TECHNICIAN                1 scenes   est. 0.6h
+    Sc.6    CONTROL ROOM                        DIRECTOR, TECHNICIAN
+  Block 4:  HOST                      1 scenes   est. 0.3h
+    Sc.7    EXT. STREET - NIGHT                 HOST
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  Sc.6    CONTROL ROOM                        principal: TECHNICIAN   overdub: DIRECTOR
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  Sc.0    PRE-SCENE                           ANNOUNCER                 (no prior principal)
+  Sc.4    EXT. ROOF - DAY                     PIGEON FANCIER            (after Sc.3)
+
+TOTALS
+  Blocks: 4   Solo scenes: 2   Total tasks: 8  (7 principal + 1 overdub)
+  Estimated recording hours: 2.4h  (not counting breaks, setup, direction)
+=== stderr ===
