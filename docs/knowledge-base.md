@@ -212,8 +212,13 @@ Both commands have golden tests of what they write. After an intended change, ru
 
 ## 6. Known defects
 
-None are open. A new defect goes in as a skipped test, so that
-`go test -v ./...` shows what it gets and what it should get.
+A new defect goes in as a skipped test, so that `go test -v ./...` shows what it
+gets and what it should get.
+
+| ID | Open defect |
+|---|---|
+| F9 | A forced heading starting with a non-ASCII letter (`.КУХНЯ`, `.Écurie`) is not recognized, so its scene merges into the one before |
+| F10 | `(CONT’D)` written with a typographic apostrophe stays in the heading |
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
 backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
@@ -264,6 +269,7 @@ The old script-auditor failed these. The port meets them, under test.
 
 - [x] F1, F4, F7, F8
 - [x] Aliases and group-role exclusion
+- [ ] F9, F10
 - [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
@@ -283,3 +289,43 @@ The old script-auditor failed these. The port meets them, under test.
 | [Hamlet in red-yarn-reader](https://github.com/kyefox/red-yarn-reader), converted from the same edition | No licence on the repository | 39 names, including joint ones such as `A / B`; 20 scenes. 13 of 18 speech counts match Open Source Shakespeare exactly |
 | [PlayShakespeare.com-Fountain](https://github.com/severdia/PlayShakespeare.com-Fountain) | "GFDL License 1.3" (in the file) | Acts and scenes are sections, so the play reads as one scene; `^5`-style markers count as words |
 | [fountain.io samples](https://fountain.io/syntax/) | None stated for the samples | Only Big Fish is full length |
+
+## 8. Where things stand
+
+Paused 2026-12-04. Update this section as items close.
+
+Phases 0–2 are done, and Phase 3 apart from F9, F10 and role-to-actor mapping.
+All tests pass. With the local script and both planners present, the only skips
+are F9 and F10; elsewhere the tests that need them are skipped too.
+
+### Waiting on a decision
+
+1. **Public test script.** Suggested: commit a *Hamlet* converted here from
+   Standard Ebooks, and use Barrier_15 only as a local check. Other options:
+   adopt Barrier_15 too, or write an original script under MIT.
+2. If a third-party text is adopted, whether to relax "no third-party scripts"
+   (section 2 and `CLAUDE.md`) to allow it with its license noted.
+
+### Chosen during the work, open to change
+
+- A scene where only a group speaks books the group. Leaving such a task without
+  a resource would also work in both planners, but breaks the rule that a task
+  allocates exactly one.
+- A cue followed only by a parenthetical, such as `(gasps)`, counts as speaking
+  in the scene, with no words.
+
+### Next
+
+1. Fix F9 and F10.
+2. Add the chosen test script. For a converted *Hamlet*:
+   - Take the text from Standard Ebooks. Its page links a source repository,
+     which has not been examined yet.
+   - Write ordinary upper-case cues, so that unforced cues are tested. The
+     existing conversion forces every name with `@`.
+   - Record golden files, and compare speech counts with Open Source
+     Shakespeare. Whether tests may quote its CC BY-NC figures is undecided.
+3. The user manual, once command options are settled.
+4. Role-to-actor mapping, when its input format is decided.
+
+Trial downloads of the candidates are kept untracked in
+`testdata/local/candidates/`.

@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 Read `docs/knowledge-base.md` first: decisions, parsing rules, defects and plan.
+Section 8 says where work stopped.
 
 ## Commands
 

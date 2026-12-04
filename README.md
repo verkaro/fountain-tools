@@ -60,7 +60,7 @@ The result is an estimate to review and edit, not an optimized schedule.
 | Report | One row per |
 |---|---|
 | `roles` | Character: words, speeches, share of dialogue, scenes |
-| `scenes` | Scene: speakers, cast size, words |
+| `scenes` | Scene: speakers, cast size, words, group roles |
 | `doubling` | Pair of characters: shared scenes, whether one actor can take both |
 | `candidates` | Pair that can double, with the size of each part |
 

@@ -77,6 +77,8 @@ func TestParsingRules(t *testing.T) {
 		{"F7", "two-space line in dialogue", h + "BOB\nFirst part.\n  \nSecond part.\n", words, "[4]", false},
 		{"F8", "indented script without a title page", "    BOB\n    Hi.\n", speakers, "[BOB]", false},
 		{"F8", "indented speech after the title page", "Title: X\n\n    BOB\n    Hi.\n", speakers, "[BOB]", false},
+		{"F9", "forced heading in another alphabet", h + "BOB\nHi.\n\n.КУХНЯ\n\nAL\nHi.\n", speakers, "[BOB] [AL]", true},
+		{"F10", "continued heading with a typographic apostrophe", "INT. A - DAY (CONT’D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, true},
 	}
 
 	for _, c := range cases {
