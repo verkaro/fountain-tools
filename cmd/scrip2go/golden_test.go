@@ -109,7 +109,7 @@ func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
 
 func TestGolden(t *testing.T) {
 	bin := build(t)
-	for _, name := range []string{"stress", "signal", "blocks"} {
+	for _, name := range []string{"stress", "signal", "blocks", "names"} {
 		compare(t, bin, filepath.Join(testdata, name+".fountain"), filepath.Join(testdata, "golden"), true)
 	}
 }

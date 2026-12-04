@@ -5,6 +5,7 @@
 | `stress.fountain` | Short script covering parser edge cases |
 | `signal.fountain` | Short three-scene ensemble script |
 | `blocks.fountain` | Pre-scene, solo and silent scenes, several recording blocks |
+| `names.fountain` | Names that would collide or lose letters as identifiers |
 | `golden/` | Everything `scrip2go` writes for the scripts above |
 | `local/` | Not tracked. Put full-length scripts here that must not be published |
 

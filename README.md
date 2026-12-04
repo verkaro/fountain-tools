@@ -8,11 +8,9 @@ scripts, sharing one parser.
 | `scrip2go` | Turns a script into a `.tjp` recording estimate |
 | casting reports (roles, scenes, doubling) | Not ported yet |
 
-Check the cast list from `-inspect` before relying on a schedule. Some upper-case
-action can still look like a character cue
-([parsing rules](docs/knowledge-base.md#3-parsing-rules)), and some different
-names still share a resource ID
-([known defects](docs/knowledge-base.md#6-known-defects)).
+Check the cast list from `-inspect` before relying on a schedule: some
+upper-case action can still look like a character cue
+([parsing rules](docs/knowledge-base.md#3-parsing-rules)).
 
 ## Build
 

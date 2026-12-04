@@ -98,6 +98,13 @@ actual durations and use `q28e review` to recalibrate.
 second `allocate` line replaces the first in `q28p`. Quoted strings have no
 escapes. TaskJuggler 3 compatibility is untested.
 
+Identifiers must be ASCII, though quoted strings and comments may hold any
+UTF-8. Both planners accept a repeated resource ID without complaint, so the
+emitter has to keep them unique. A resource ID is the name in lower case with
+spaces as `_`, accents removed and punctuation dropped, cut to 40 characters. A
+name that cannot be written in ASCII gets `actor_` and a hash. Where two names
+would share an ID, the later one in name order is numbered (`dr_lee_2`).
+
 ### Ideas, not built
 
 Dependency groups from `# Act` headings, `# pp:recur` comments for recurring
@@ -156,15 +163,12 @@ intended change, run `go test ./cmd/scrip2go -update` and review the difference.
 
 ## 6. Known defects
 
-Each open parser or ID defect is a skipped test. `go test -v ./...` shows what it
-gets and what it should get.
-
-| ID | Open defect |
-|---|---|
-| E3 | Resource IDs collide: `DR. LEE` and `DR LEE`; names in non-Latin scripts all become `actor_unknown`; accented letters are dropped |
+None are open. A new defect goes in as a skipped test, so that
+`go test -v ./...` shows what it gets and what it should get.
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
-backslashes made strings unparsable), P3 (parentheticals counted), P6 (blacklist
+backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
+names all became `actor_unknown`), P3 (parentheticals counted), P6 (blacklist
 matched substrings), P7 (trailing period, `@` and lower-case extensions
 rejected), P9 (`^` after an extension), P10 (byte order mark), F1 (boneyard), F2
 (notes counted), F3 (sections and page breaks as characters), F4 (scene numbers
@@ -201,7 +205,7 @@ The old script-auditor failed these; the port should not.
 - [x] E1, E2, with an optional check against installed planners
 - [x] New parser model, with golden tests of the command
 - [x] P3, P6, P7, P9, P10, F2, F3, F6
-- [ ] E3
+- [x] E3
 
 ### Phase 2: casting reports
 

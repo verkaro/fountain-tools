@@ -204,7 +204,7 @@ func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []Act
 		principalNames := strings.Split(grp.sig, "|")
 		slugs := make([]string, len(principalNames))
 		for i, p := range principalNames {
-			slugs[i] = actorSlug(p)
+			slugs[i] = Slug(p)
 		}
 		blockID := "block_" + strings.Join(slugs, "_")
 		if len(blockID) > 60 {
@@ -286,7 +286,7 @@ func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []Act
 			var taskID string
 			sceneActors := scene.Speakers()
 			if len(sceneActors) == 1 {
-				taskID = fmt.Sprintf("scene_solo_%s_s%03d", actorSlug(sceneActors[0]), scene.Number)
+				taskID = fmt.Sprintf("scene_solo_%s_s%03d", Slug(sceneActors[0]), scene.Number)
 			} else {
 				taskID = fmt.Sprintf("scene_solo_s%03d", scene.Number)
 			}
@@ -338,19 +338,6 @@ func shortHash(s string) string {
 	h := fnv.New32a()
 	h.Write([]byte(s))
 	return fmt.Sprintf("%06x", h.Sum32()%(1<<24))
-}
-
-// actorSlug converts an actor name to a lowercase underscore identifier.
-func actorSlug(name string) string {
-	name = strings.ToLower(name)
-	name = strings.ReplaceAll(name, " ", "_")
-	var b strings.Builder
-	for _, r := range name {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
 }
 
 func sortedKeys(m map[string]bool) []string {

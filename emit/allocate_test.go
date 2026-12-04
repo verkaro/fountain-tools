@@ -56,7 +56,7 @@ func parse(t *testing.T, text string) *fountain.Script {
 var oneResource = regexp.MustCompile(`^ +allocate [A-Za-z0-9_-]+( +#.*)?$`)
 
 func TestAllocateTakesOneResource(t *testing.T) {
-	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain"} {
+	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain"} {
 		// A threshold of 2 gives both principals and supporting actors.
 		for _, split := range []bool{false, true} {
 			lines := 0
