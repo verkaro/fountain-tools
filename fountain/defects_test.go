@@ -82,6 +82,7 @@ func TestParsingRules(t *testing.T) {
 		{"F9", "ellipsis is not a forced heading", h + "BOB\nHi.\n\n...and then\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
 		{"F10", "continued heading with a typographic apostrophe", "INT. A - DAY (CONT’D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
 		{"F10", "lower case, typographic apostrophe", "INT. A - DAY (cont’d)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
+		{"F11", "speech line starting like a heading", h + "BOB\nHello.\nEst ce que.\nMore.\n", words, "[5]", true},
 	}
 
 	for _, c := range cases {
