@@ -54,6 +54,7 @@ func TestParsingEdges(t *testing.T) {
 		{"indented blank line ends a speech", h + "BOB\nHi.\n    \nAL\nHi.\n", speakers, "[AL BOB]"},
 		{"indented blank line ends the title page", "Title: X\n    \nNARRATOR\nHi.\n\n" + cue("BOB"), speakers, "[NARRATOR] [BOB]"},
 		{"two spaces end the title page", "Title: X\n  \nNARRATOR\nHi.\n", speakers, "[NARRATOR]"},
+		{"two spaces within a title page value", "Title:\n\tX\n  \n\tDRAFT\n\tfor review\n\n" + cue("BOB"), speakers, "[BOB]"},
 		{"title page with an empty key", "Title:\n\tBIG\n\n" + cue("BOB"), speakers, "[BOB]"},
 		{"unclosed boneyard is text", h + "BOB\nHi /* there.\n\nAL\nHi.\n", speakers, "[AL BOB]"},
 		{"unclosed note is text", h + "BOB\nHi [[ there.\n\nAL\nHi ]] there.\n", speakers, "[AL BOB]"},

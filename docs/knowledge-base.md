@@ -34,7 +34,7 @@ Each rule is under test in `fountain/`. Section 6 lists what is still open.
 | Element | Rule |
 |---|---|
 | Input | UTF-8, byte order mark ignored, any line length or a returned error |
-| Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). Blank lines before it are allowed |
+| Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). A line of two spaces inside an indented value does not end it. Blank lines before it are allowed |
 | Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit. `#12#` numbers and `(CONT'D)` are separated from the header |
 | Scene identity | A sequence number, never the header text |
 | Before the first heading | Speech goes into a pre-scene, number 0 |
@@ -52,6 +52,8 @@ Limits that follow from these rules:
 - An upper-case line such as `ONE WEEK LATER` or `THE DOOR SLAMS.`, with a blank
   line before and text straight after, is read as a cue.
 - An aside inside a spoken line, as in `(aside) Hi.`, is counted.
+- A shared cue such as `ANNA / BEN` is read as one name, and a cast file cannot
+  split it.
 
 ## 4. Casting and scheduling model
 
@@ -269,4 +271,15 @@ The old script-auditor failed these. The port meets them, under test.
 - [ ] A full user manual
 - [x] Decide whether to rebuild the old SQL report script and network viewer
       (no)
-- [ ] A redistributable full-length test script, so a fresh clone has that coverage
+- [ ] A redistributable full-length test script, so a fresh clone has that
+      coverage (candidates below; none adopted)
+
+### Test script candidates (researched 2026-12-04)
+
+| Candidate | Licence as stated by its source | Trial parse and notes |
+|---|---|---|
+| [Barrier_15 episode 1](https://github.com/Barrier15/Scripts) | "Creative Commons Attribution-ShareAlike 4.0 International License" | Native Fountain. 27 speaking roles, 115 scenes, about 10,200 spoken words; no junk names seen. No published counts to check against |
+| Hamlet, converted here from [Standard Ebooks](https://standardebooks.org/ebooks/william-shakespeare/hamlet) | Their work: "dedicated to the public domain via the CC0 1.0 Universal Public Domain Dedication"; the text "is thought to be free of copyright restrictions in the United States" | Needs a conversion. [Open Source Shakespeare](https://www.opensourceshakespeare.org/views/plays/characters/chardisplay.php?WorkID=hamlet) publishes speech counts to compare; its data is CC BY-NC 4.0 |
+| [Hamlet in red-yarn-reader](https://github.com/kyefox/red-yarn-reader), converted from the same edition | No licence on the repository | 39 names, including joint ones such as `A / B`; 20 scenes. 13 of 18 speech counts match Open Source Shakespeare exactly |
+| [PlayShakespeare.com-Fountain](https://github.com/severdia/PlayShakespeare.com-Fountain) | "GFDL License 1.3" (in the file) | Acts and scenes are sections, so the play reads as one scene; `^5`-style markers count as words |
+| [fountain.io samples](https://fountain.io/syntax/) | None stated for the samples | Only Big Fish is full length |

@@ -125,7 +125,8 @@ var titleKeyRegex = regexp.MustCompile(`^\p{L}[\p{L}\p{N} _'-]*:(.*)$`)
 
 // skipTitlePage returns the lines that follow the title page. There is one when
 // the script opens with a "Key: value" line, or with a key whose value is
-// indented below it. It ends at the first blank line.
+// indented below it. It ends at the first blank line, other than a line of two
+// spaces with more of an indented value after it.
 func skipTitlePage(lines []sourceLine) []sourceLine {
 	first := 0
 	for first < len(lines) && lines[first].text() == "" {
@@ -147,6 +148,9 @@ func skipTitlePage(lines []sourceLine) []sourceLine {
 	for i := first + 1; i < len(lines); i++ {
 		l := lines[i]
 		if l.text() == "" {
+			if l.keepsSpeechOpen() && i+1 < len(lines) && lines[i+1].indented() && lines[i+1].text() != "" {
+				continue
+			}
 			return lines[i:]
 		}
 		if !l.indented() && isSceneHeading(l.text()) {
