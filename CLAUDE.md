@@ -1,0 +1,27 @@
+# CLAUDE.md
+
+Read `docs/knowledge-base.md` first: decisions, parsing rules, defects and plan.
+
+## Commands
+
+```bash
+make build   # ./scrip2go
+make test    # go vet and go test
+go test -v ./fountain/   # skipped cases are the open parser defects
+```
+
+## Layout
+
+- `fountain/` is the only code that reads `.fountain` files
+- `graph/` groups scenes into recording blocks
+- `emit/` writes `.tjp`
+- `cmd/scrip2go/` is the command
+
+## Constraints
+
+- Standard library only; `go.mod` stays at `go 1.22` unless newer features are needed
+- This repository is public. Do not commit third-party scripts, local paths or
+  host names. Put unpublishable test scripts in `testdata/local/`, which is ignored
+- A `.tjp` task allocates exactly one resource
+- Only speaking characters count as in a scene
+- When a defect is fixed, set `known: false` in its test and update the knowledge base
