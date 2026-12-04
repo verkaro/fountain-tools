@@ -1,0 +1,11 @@
+Character A,Character B,Shared scenes,Can double
+ALEX,BEN,1,no
+ALEX,CHLOE,0,yes
+ALEX,MAYA,1,no
+ALEX,SAM,0,yes
+BEN,CHLOE,1,no
+BEN,MAYA,2,no
+BEN,SAM,0,yes
+CHLOE,MAYA,1,no
+CHLOE,SAM,1,no
+MAYA,SAM,0,yes

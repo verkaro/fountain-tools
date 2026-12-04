@@ -1,0 +1,98 @@
+=== stdout ===
+ACTOR WEIGHTS
+  Principal actors (>= 5 scenes):
+    HAMLET                13 scenes   ████████████████████
+    KING                  11 scenes   █████████████████
+    QUEEN                 10 scenes   ███████████████
+    HORATIO                9 scenes   ██████████████
+    POLONIUS               8 scenes   ████████████
+    ROSENCRANTZ            7 scenes   ███████████
+    LAERTES                6 scenes   █████████
+    GUILDENSTERN           5 scenes   ████████
+    OPHELIA                5 scenes   ████████
+
+  Supporting actors (< 5 scenes):
+    ALL                    4 scenes
+    MARCELLUS              4 scenes
+    BERNARDO               2 scenes
+    FIRST PLAYER           2 scenes
+    GHOST                  2 scenes
+    PRINCE FORTINBRAS      2 scenes
+    VOLTIMAND              2 scenes
+    CAPTAIN                1 scenes
+    CORNELIUS              1 scenes
+    DANES                  1 scenes
+    FIRST AMBASSADOR       1 scenes
+    FIRST CLOWN            1 scenes
+    FIRST PRIEST           1 scenes
+    FIRST SAILOR           1 scenes
+    FRANCISCO              1 scenes
+    GENTLEMAN              1 scenes
+    LORD                   1 scenes
+    LUCIANUS               1 scenes
+    MESSENGER              1 scenes
+    OSRIC                  1 scenes
+    ... (6 others)
+
+RECORDING BLOCKS
+  Block 1:  HORATIO                   2 scenes   est. 10.7h
+    Sc.1    ACT I, SCENE I. Elsinore. A platform before the castle. BERNARDO, FRANCISCO, HORATIO, MARCELLUS
+    Sc.17   ACT IV, SCENE VI. Another room in the castle. FIRST SAILOR, HORATIO, SERVANT
+  Block 2:  HAMLET + HORATIO + KING + LAERTES + POLONIUS + QUEEN 1 scenes   est. 13.7h
+    Sc.2    ACT I, SCENE II. A room of state in the castle. ALL, BERNARDO, CORNELIUS, HAMLET, HORATIO, KING, LAERTES, MARCELLUS, POLONIUS, QUEEN, VOLTIMAND
+  Block 3:  LAERTES + OPHELIA + POLONIUS 1 scenes   est. 7.2h
+    Sc.3    ACT I, SCENE III. A room in Polonius’ house. LAERTES, OPHELIA, POLONIUS
+  Block 4:  HAMLET + HORATIO          2 scenes   est. 14.4h
+    Sc.4    ACT I, SCENE IV. The platform.      HAMLET, HORATIO, MARCELLUS
+    Sc.5    ACT I, SCENE V. Another part of the platform. GHOST, HAMLET, HORATIO, MARCELLUS
+  Block 5:  OPHELIA + POLONIUS        1 scenes   est. 6.3h
+    Sc.6    ACT II, SCENE I. A room in Polonius’ house. OPHELIA, POLONIUS, REYNALDO
+  Block 6:  GUILDENSTERN + HAMLET + KING + POLONIUS + QUEEN + ROSENCRANTZ 1 scenes   est. 30.9h
+    Sc.7    ACT II, SCENE II. A room in the castle. FIRST PLAYER, GUILDENSTERN, HAMLET, KING, POLONIUS, QUEEN, ROSENCRANTZ, VOLTIMAND
+  Block 7:  GUILDENSTERN + HAMLET + KING + OPHELIA + POLONIUS + QUEEN + ROSENCRANTZ 1 scenes   est. 10.0h
+    Sc.8    ACT III, SCENE I. A room in the castle. GUILDENSTERN, HAMLET, KING, OPHELIA, POLONIUS, QUEEN, ROSENCRANTZ
+  Block 8:  GUILDENSTERN + HAMLET + HORATIO + KING + OPHELIA + POLONIUS + QUEEN + ROSENCRANTZ 1 scenes   est. 19.5h
+    Sc.9    ACT III, SCENE II. A hall in the castle. ALL, FIRST PLAYER, GUILDENSTERN, HAMLET, HORATIO, KING, LUCIANUS, OPHELIA, PLAYER KING, PLAYER QUEEN, POLONIUS, PROLOGUE, QUEEN, ROSENCRANTZ
+  Block 9:  GUILDENSTERN + HAMLET + KING + POLONIUS + ROSENCRANTZ 1 scenes   est. 5.3h
+    Sc.10   ACT III, SCENE III. A room in the castle. GUILDENSTERN, HAMLET, KING, POLONIUS, ROSENCRANTZ
+  Block 10:  HAMLET + POLONIUS + QUEEN 1 scenes   est. 11.6h
+    Sc.11   ACT III, SCENE IV. The Queen’s closet. GHOST, HAMLET, POLONIUS, QUEEN
+  Block 11:  KING + QUEEN              1 scenes   est. 2.4h
+    Sc.12   ACT IV, SCENE I. A room in the castle. KING, QUEEN
+  Block 12:  GUILDENSTERN + HAMLET + ROSENCRANTZ 1 scenes   est. 1.5h
+    Sc.13   ACT IV, SCENE II. Another room in the castle. GUILDENSTERN, HAMLET, ROSENCRANTZ
+  Block 13:  HAMLET + KING + ROSENCRANTZ 1 scenes   est. 3.5h
+    Sc.14   ACT IV, SCENE III. Another room in the castle. HAMLET, KING, ROSENCRANTZ
+  Block 14:  HAMLET + ROSENCRANTZ      1 scenes   est. 3.4h
+    Sc.15   ACT IV, SCENE IV. A plain in Denmark. CAPTAIN, HAMLET, PRINCE FORTINBRAS, ROSENCRANTZ
+  Block 15:  HORATIO + KING + LAERTES + OPHELIA + QUEEN 1 scenes   est. 10.5h
+    Sc.16   ACT IV, SCENE V. Elsinore. A room in the castle. DANES, GENTLEMAN, HORATIO, KING, LAERTES, OPHELIA, QUEEN
+  Block 16:  KING + LAERTES + QUEEN    1 scenes   est. 10.5h
+    Sc.18   ACT IV, SCENE VII. Another room in the castle. KING, LAERTES, MESSENGER, QUEEN
+  Block 17:  HAMLET + HORATIO + KING + LAERTES + QUEEN 2 scenes   est. 35.7h
+    Sc.19   ACT V, SCENE I. A churchyard.       ALL, FIRST CLOWN, FIRST PRIEST, HAMLET, HORATIO, KING, LAERTES, QUEEN, SECOND CLOWN
+    Sc.20   ACT V, SCENE II. A hall in the castle. ALL, FIRST AMBASSADOR, HAMLET, HORATIO, KING, LAERTES, LORD, OSRIC, PRINCE FORTINBRAS, QUEEN
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  Sc.1    ACT I, SCENE I. Elsinore. A platform before the castle. principal: HORATIO   overdub: BERNARDO, FRANCISCO, MARCELLUS
+  Sc.17   ACT IV, SCENE VI. Another room in the castle. principal: HORATIO   overdub: FIRST SAILOR, SERVANT
+  Sc.2    ACT I, SCENE II. A room of state in the castle. principal: HAMLET, HORATIO, KING, LAERTES, POLONIUS, QUEEN   overdub: ALL, BERNARDO, CORNELIUS, MARCELLUS, VOLTIMAND
+  Sc.4    ACT I, SCENE IV. The platform.      principal: HAMLET, HORATIO   overdub: MARCELLUS
+  Sc.5    ACT I, SCENE V. Another part of the platform. principal: HAMLET, HORATIO   overdub: GHOST, MARCELLUS
+  Sc.6    ACT II, SCENE I. A room in Polonius’ house. principal: OPHELIA, POLONIUS   overdub: REYNALDO
+  Sc.7    ACT II, SCENE II. A room in the castle. principal: GUILDENSTERN, HAMLET, KING, POLONIUS, QUEEN, ROSENCRANTZ   overdub: FIRST PLAYER, VOLTIMAND
+  Sc.9    ACT III, SCENE II. A hall in the castle. principal: GUILDENSTERN, HAMLET, HORATIO, KING, OPHELIA, POLONIUS, QUEEN, ROSENCRANTZ   overdub: ALL, FIRST PLAYER, LUCIANUS, PLAYER KING, PLAYER QUEEN, PROLOGUE
+  Sc.11   ACT III, SCENE IV. The Queen’s closet. principal: HAMLET, POLONIUS, QUEEN   overdub: GHOST
+  Sc.15   ACT IV, SCENE IV. A plain in Denmark. principal: HAMLET, ROSENCRANTZ   overdub: CAPTAIN, PRINCE FORTINBRAS
+  Sc.16   ACT IV, SCENE V. Elsinore. A room in the castle. principal: HORATIO, KING, LAERTES, OPHELIA, QUEEN   overdub: DANES, GENTLEMAN
+  Sc.18   ACT IV, SCENE VII. Another room in the castle. principal: KING, LAERTES, QUEEN   overdub: MESSENGER
+  Sc.19   ACT V, SCENE I. A churchyard.       principal: HAMLET, HORATIO, KING, LAERTES, QUEEN   overdub: ALL, FIRST CLOWN, FIRST PRIEST, SECOND CLOWN
+  Sc.20   ACT V, SCENE II. A hall in the castle. principal: HAMLET, HORATIO, KING, LAERTES, QUEEN   overdub: ALL, FIRST AMBASSADOR, LORD, OSRIC, PRINCE FORTINBRAS
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  (none)
+
+TOTALS
+  Blocks: 17   Solo scenes: 0   Total tasks: 20
+  Estimated recording hours: 197.1h  (not counting breaks, setup, direction)
+=== stderr ===

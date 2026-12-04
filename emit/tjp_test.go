@@ -8,13 +8,9 @@ import (
 )
 
 func makeScene(number int, header string, chars ...string) *fountain.Scene {
-	s := &fountain.Scene{
-		Number: number,
-		Header: header,
-		Chars:  make(map[string]bool),
-	}
+	s := &fountain.Scene{Number: number, Header: header}
 	for _, c := range chars {
-		s.Chars[c] = true
+		s.Speeches = append(s.Speeches, fountain.Speech{Character: c})
 	}
 	return s
 }
@@ -232,7 +228,7 @@ func TestEmitTJP_SoloBlock(t *testing.T) {
 func TestEmitTJP_SplitOverdubs_BasicSplit(t *testing.T) {
 	// Scene has ALICE (principal) and BOB (supporting) → split into _p and _o.
 	sc := makeScene(1, "INT. KITCHEN - DAY", "ALICE", "BOB")
-	sc.WordCount = 150 // 1.0h at 150 wph
+	sc.Speeches[0].Lines = []fountain.Line{{Text: strings.Repeat("word ", 150)}} // 1.0h at 150 wph
 	task := makeTask("block_alice_s001", "Sc.1 INT. KITCHEN - DAY", sc, "", "ALICE", "BOB")
 	blocks := []graph.Block{
 		makeBlock("block_alice", "ALICE", "ALICE", []string{"ALICE"}, task),

@@ -6,7 +6,7 @@ import (
 	"io"
 	"math"
 	"path/filepath"
-	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -21,6 +21,10 @@ type TJPOptions struct {
 	PrincipalScenes int     // threshold used, for header comment
 	SplitOverdubs   bool    // if true, split scenes into _p (principals) and _o (overdubs)
 	LoadSummary     bool
+	// Performer names the actor who voices a role, and so the resource booked
+	// for it; roles with the same performer share one resource. Nil means that
+	// every role has its own actor. How a user would supply this is undecided.
+	Performer func(role string) string
 }
 
 // overdubRatio is the fraction of principal effort for the overdub task.
@@ -85,11 +89,23 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		}
 	}
 
-	// Collect all actors.
+	// Collect the roles that are booked: the cast, and the group roles of any
+	// scene in which nobody else speaks.
 	allActors := make(map[string]bool)
+	allGroups := make(map[string]bool)
+	groupScenes := make(map[string]int) // scenes booked, by group role
 	for _, b := range blocks {
 		for a := range b.AllActors {
 			allActors[a] = true
+		}
+		for _, task := range b.Tasks {
+			for _, g := range task.Groups {
+				allGroups[g] = true
+				if len(task.Actors) == 0 {
+					allActors[g] = true
+					groupScenes[g]++
+				}
+			}
 		}
 	}
 	sortedActors := sortedKeys(allActors)
@@ -101,6 +117,9 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 	}
 	if len(principalNames) > 0 {
 		fmt.Fprintf(w, "# Principals (>=%d scenes): %s\n", opts.PrincipalScenes, strings.Join(principalNames, ", "))
+	}
+	if len(allGroups) > 0 {
+		fmt.Fprintf(w, "# Group roles, not cast: %s\n", strings.Join(sortedKeys(allGroups), ", "))
 	}
 	numTotal := numBase + numOverdub
 	if opts.SplitOverdubs {
@@ -119,18 +138,21 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		tjpString(opts.ProjectName), opts.StartDate)
 	fmt.Fprintf(w, "\n")
 
-	// Resources section.
-	fmt.Fprintf(w, "# --- RESOURCES ---\n")
-	for _, actor := range sortedActors {
-		id := resourceID(actor)
-		fmt.Fprintf(w, "resource %s \"%s\"\n", id, tjpString(actor))
-	}
-	fmt.Fprintf(w, "\n")
-
 	sceneCounts := make(map[string]int, len(weights))
 	for _, aw := range weights {
 		sceneCounts[aw.Name] = aw.SceneCount
 	}
+	for g, n := range groupScenes {
+		sceneCounts[g] = n
+	}
+
+	// Resources section.
+	book := newBooking(sortedActors, sceneCounts, opts.Performer)
+	fmt.Fprintf(w, "# --- RESOURCES ---\n")
+	for _, name := range book.performers(sortedActors) {
+		fmt.Fprintf(w, "resource %s \"%s\"\n", book.ids[name], tjpString(name))
+	}
+	fmt.Fprintf(w, "\n")
 
 	// resolvedID maps base task ID → the actual task ID that dependents should use.
 	// In split mode, a scene with supporting actors maps to its _p task ID.
@@ -162,7 +184,7 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "\n")
 
 		for _, task := range b.Tasks {
-			emitSceneTask(w, task, principalSet, sceneCounts, opts, resolvedID)
+			emitSceneTask(w, task, principalSet, book, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
@@ -172,25 +194,25 @@ func EmitTJP(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, opt
 		fmt.Fprintf(w, "# --- SOLO SUPPORTING SCENES ---\n")
 		fmt.Fprintf(w, "\n")
 		for _, task := range soloBlock.Tasks {
-			emitSceneTask(w, task, principalSet, sceneCounts, opts, resolvedID)
+			emitSceneTask(w, task, principalSet, book, opts, resolvedID)
 		}
 		fmt.Fprintf(w, "\n")
 	}
 
 	// Actor load summary.
 	if opts.LoadSummary && len(sortedActors) > 0 {
-		emitLoadSummary(w, blocks, weights, principalSet, sortedActors, opts)
+		emitLoadSummary(w, blocks, sceneCounts, principalSet, groupScenes, sortedActors, opts)
 	}
 
 	return nil
 }
 
 // emitSceneTask emits one scene task (or two, if split). It updates resolvedID.
-func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]bool, sceneCounts map[string]int, opts TJPOptions, resolvedID map[string]string) {
+func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]bool, book booking, opts TJPOptions, resolvedID map[string]string) {
 	principals := sortedPrincipals(task.Actors, principalSet)
 	supporting := sortedSupporting(task.Actors, principalSet)
 
-	pEffort := SceneEffort(task.Scene.WordCount, opts.WordsPerHour, opts.MinEffort)
+	pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
 	dep := resolveDep(task.DependsOn, resolvedID, opts.SplitOverdubs)
 
 	if opts.SplitOverdubs && len(supporting) > 0 && len(principals) > 0 {
@@ -202,16 +224,17 @@ func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]b
 		// Principal task.
 		fmt.Fprintf(w, "task %s \"%s — principals\" {\n", pID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", pEffort)
-		emitAllocate(w, principals, sceneCounts)
+		book.allocate(w, principals)
 		if dep != "" {
 			fmt.Fprintf(w, "    depends %s\n", dep)
 		}
+		emitGroupComment(w, task)
 		fmt.Fprintf(w, "}\n")
 
 		// Overdub task.
 		fmt.Fprintf(w, "task %s \"%s — overdubs\" {\n", oID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", oEffort)
-		emitAllocate(w, supporting, sceneCounts)
+		book.allocate(w, supporting)
 		fmt.Fprintf(w, "    depends %s\n", pID)
 		fmt.Fprintf(w, "}\n")
 
@@ -222,13 +245,14 @@ func emitSceneTask(w io.Writer, task *graph.SceneTask, principalSet map[string]b
 		taskID := taskIdentifier(task.ID)
 		fmt.Fprintf(w, "task %s \"%s\" {\n", taskID, tjpString(task.Label))
 		fmt.Fprintf(w, "    effort %.1fh\n", pEffort)
-		emitAllocate(w, sortedKeys(task.Actors), sceneCounts)
+		book.allocate(w, bookedRoles(task))
 		if dep != "" {
 			fmt.Fprintf(w, "    depends %s\n", dep)
 		}
 		if len(supporting) > 0 {
 			fmt.Fprintf(w, "    # supporting: %s\n", strings.Join(supporting, ", "))
 		}
+		emitGroupComment(w, task)
 		fmt.Fprintf(w, "}\n")
 
 		resolvedID[task.ID] = taskIdentifier(task.ID)
@@ -247,20 +271,31 @@ func resolveDep(dep string, resolvedID map[string]string, splitMode bool) string
 	return dep // fallback (e.g., dep not yet in map)
 }
 
-func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWeight, principalSet map[string]bool, sortedActors []string, opts TJPOptions) {
+// bookedRoles returns the roles a task books, sorted: its cast or, where only
+// group roles speak, those.
+func bookedRoles(task *graph.SceneTask) []string {
+	if len(task.Actors) == 0 {
+		return task.Groups
+	}
+	return sortedKeys(task.Actors)
+}
+
+// emitGroupComment notes the group roles of a scene that has a cast.
+func emitGroupComment(w io.Writer, task *graph.SceneTask) {
+	if len(task.Actors) > 0 && len(task.Groups) > 0 {
+		fmt.Fprintf(w, "    # group roles: %s\n", strings.Join(task.Groups, ", "))
+	}
+}
+
+func emitLoadSummary(w io.Writer, blocks []graph.Block, sceneCounts map[string]int, principalSet map[string]bool, groupScenes map[string]int, sortedActors []string, opts TJPOptions) {
 	actorBlockCount := make(map[string]int)
-	actorSceneCount := make(map[string]int)
 	actorPrincipalHours := make(map[string]float64)
 	actorOverdubHours := make(map[string]float64)
-
-	for _, aw := range weights {
-		actorSceneCount[aw.Name] = aw.SceneCount
-	}
 
 	for _, b := range blocks {
 		appearsInBlock := make(map[string]bool)
 		for _, task := range b.Tasks {
-			pEffort := SceneEffort(task.Scene.WordCount, opts.WordsPerHour, opts.MinEffort)
+			pEffort := SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
 			oEffort := math.Max(opts.MinEffort, math.Round(pEffort*overdubRatio*10)/10)
 
 			principals := sortedPrincipals(task.Actors, principalSet)
@@ -276,7 +311,7 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWei
 					appearsInBlock[a] = true
 				}
 			} else {
-				for a := range task.Actors {
+				for _, a := range bookedRoles(task) {
 					actorPrincipalHours[a] += pEffort
 					appearsInBlock[a] = true
 				}
@@ -292,11 +327,8 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWei
 		fmt.Fprintf(w, "# %-20s %-12s %-7s %-10s %-10s %-10s %s\n",
 			"Actor", "Role", "Scenes", "Blocks", "Principal", "Overdub", "Total")
 		for _, actor := range sortedActors {
-			role := "supporting"
-			if principalSet[actor] {
-				role = "principal"
-			}
-			scenes := actorSceneCount[actor]
+			role := roleKind(actor, principalSet, groupScenes)
+			scenes := sceneCounts[actor]
 			bc := actorBlockCount[actor]
 			ph := actorPrincipalHours[actor]
 			oh := actorOverdubHours[actor]
@@ -307,11 +339,8 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWei
 	} else {
 		fmt.Fprintf(w, "# %-20s %-12s %-7s %-14s %s\n", "Actor", "Role", "Scenes", "Blocks", "Est. Hours")
 		for _, actor := range sortedActors {
-			role := "supporting"
-			if principalSet[actor] {
-				role = "principal"
-			}
-			scenes := actorSceneCount[actor]
+			role := roleKind(actor, principalSet, groupScenes)
+			scenes := sceneCounts[actor]
 			bc := actorBlockCount[actor]
 			hours := actorPrincipalHours[actor]
 			blockStr := fmt.Sprintf("%d blocks", bc)
@@ -321,6 +350,16 @@ func emitLoadSummary(w io.Writer, blocks []graph.Block, weights []graph.ActorWei
 			fmt.Fprintf(w, "# %-20s %-12s %-7d %-14s %.1fh\n", actor, role, scenes, blockStr, hours)
 		}
 	}
+}
+
+func roleKind(name string, principalSet map[string]bool, groupScenes map[string]int) string {
+	switch {
+	case principalSet[name]:
+		return "principal"
+	case groupScenes[name] > 0:
+		return "group"
+	}
+	return "supporting"
 }
 
 // SceneEffort computes the estimated recording hours for a scene.
@@ -362,29 +401,59 @@ func sortedSupporting(actors map[string]bool, principalSet map[string]bool) []st
 	return out
 }
 
-// emitAllocate writes the allocate line for a task. q28e and q28p accept one
-// resource per task, so the actor with the most scenes (ties broken by name) is
-// allocated and everyone else is listed in a comment. Planner load figures
-// therefore leave those others out. actors must be sorted by name.
-func emitAllocate(w io.Writer, actors []string, sceneCounts map[string]int) {
-	if len(actors) == 0 {
+// booking turns the roles of a scene into planner resources.
+type booking struct {
+	performer func(role string) string
+	ids       map[string]string // resource identifiers, by performer
+	scenes    map[string]int    // scene counts, by performer
+}
+
+func newBooking(roles []string, sceneCounts map[string]int, performer func(string) string) booking {
+	if performer == nil {
+		performer = func(role string) string { return role }
+	}
+	b := booking{performer: performer, scenes: make(map[string]int)}
+	for _, role := range roles {
+		b.scenes[performer(role)] += sceneCounts[role]
+	}
+	b.ids = resourceIDs(b.performers(roles))
+	return b
+}
+
+// performers returns those who voice roles, each once, sorted.
+func (b booking) performers(roles []string) []string {
+	var names []string
+	for _, role := range roles {
+		names = append(names, b.performer(role))
+	}
+	slices.Sort(names)
+	return slices.Compact(names)
+}
+
+// allocate writes the allocate line for a task. q28e and q28p accept one
+// resource per task, so the performer with the most scenes (ties broken by name)
+// is allocated and everyone else is listed in a comment. Planner load figures
+// therefore leave those others out.
+func (b booking) allocate(w io.Writer, roles []string) {
+	names := b.performers(roles)
+	if len(names) == 0 {
 		return
 	}
 	primary := 0
-	for i, a := range actors {
-		if sceneCounts[a] > sceneCounts[actors[primary]] {
+	for i, name := range names {
+		if b.scenes[name] > b.scenes[names[primary]] {
 			primary = i
 		}
 	}
 
 	var others []string
-	for i, a := range actors {
+	for i, name := range names {
 		if i != primary {
-			others = append(others, resourceID(a))
+			others = append(others, b.ids[name])
 		}
 	}
 
-	fmt.Fprintf(w, "    allocate %s", resourceID(actors[primary]))
+	fmt.Fprintf(w, "    allocate %s", b.ids[names[primary]])
 	if len(others) > 0 {
 		fmt.Fprintf(w, "  # also requires: %s", strings.Join(others, ", "))
 	}
@@ -414,15 +483,8 @@ func taskIdentifier(id string) string {
 	return id
 }
 
-var nonAlphanumUnder = regexp.MustCompile(`[^a-zA-Z0-9_]`)
-
 func actorIDFromName(name string) string {
-	id := strings.ToLower(name)
-	id = strings.ReplaceAll(id, " ", "_")
-	id = nonAlphanumUnder.ReplaceAllString(id, "")
-	if len(id) == 0 {
-		return "actor_unknown"
-	}
+	id := graph.Slug(name)
 	if id[0] >= '0' && id[0] <= '9' {
 		id = "actor_" + id
 	}
@@ -430,6 +492,32 @@ func actorIDFromName(name string) string {
 		id = id[:40]
 	}
 	return id
+}
+
+// resourceIDs gives each name a resource identifier of its own; the planners
+// merge duplicates without complaint. Where names would share one, the first in
+// the order given keeps it and later ones are numbered from 2.
+func resourceIDs(names []string) map[string]string {
+	ids := make(map[string]string, len(names))
+	used := make(map[string]bool, len(names))
+	var clashing []string
+	// Unnumbered identifiers are settled first, so that no number takes one.
+	for _, name := range names {
+		if id := resourceID(name); used[id] {
+			clashing = append(clashing, name)
+		} else {
+			ids[name], used[id] = id, true
+		}
+	}
+	for _, name := range clashing {
+		base := resourceID(name)
+		id := base
+		for n := 2; used[id]; n++ {
+			id = fmt.Sprintf("%s_%d", base, n)
+		}
+		ids[name], used[id] = id, true
+	}
+	return ids
 }
 
 func sortedKeys(m map[string]bool) []string {

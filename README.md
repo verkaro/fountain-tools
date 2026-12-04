@@ -6,16 +6,16 @@ scripts, sharing one parser.
 | Command | State |
 |---|---|
 | `scrip2go` | Turns a script into a `.tjp` recording estimate |
-| casting reports (roles, scenes, doubling) | Not ported yet |
+| `script-auditor` | Casting reports: roles, scenes and doubling, as CSV |
 
-The parser still gets some input wrong. Check the cast list from `-inspect`
-before relying on a schedule; known defects are listed in the
-[knowledge base](docs/knowledge-base.md#6-known-defects).
+Check the cast list (`scrip2go -inspect`, or the `roles` report) before relying
+on either: some upper-case action can still look like a character cue
+([parsing rules](docs/knowledge-base.md#3-parsing-rules)).
 
 ## Build
 
 ```bash
-make build   # builds ./scrip2go
+make build   # builds ./scrip2go and ./script-auditor
 make test
 ```
 
@@ -38,6 +38,7 @@ Flags go before the script name.
 | `-words-per-hour` | `150` | Spoken words per studio hour |
 | `-min-effort` | `0.25` | Minimum hours per scene task |
 | `-split-overdubs` | off | Separate tasks for principals and overdubs |
+| `-cast` | none | [Cast file](#cast-file) with aliases and group roles |
 | `-inspect` | off | Print the analysis and write nothing |
 | `-v` | off | Print weights and block assignments to stderr |
 
@@ -48,6 +49,48 @@ everyone.
 
 The result is an estimate to review and edit, not an optimized schedule.
 
+## script-auditor
+
+```bash
+./script-auditor script.fountain                              # roles
+./script-auditor -report scenes script.fountain
+./script-auditor -report candidates -o doubling.csv script.fountain
+```
+
+| Report | One row per |
+|---|---|
+| `roles` | Character: words, speeches, share of dialogue, scenes |
+| `scenes` | Scene: speakers, cast size, words, group roles |
+| `doubling` | Pair of characters: shared scenes, whether one actor can take both |
+| `candidates` | Pair that can double, with the size of each part |
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `-report` | `roles` | Which report to write |
+| `-o` | standard output | Output file; an existing file is not replaced |
+| `-cast` | none | [Cast file](#cast-file) with aliases and group roles |
+
+Flags go before the script name; `-` reads the script from standard input. Only
+speaking characters count as being in a scene.
+
+## Cast file
+
+A script can't say that two names are one part, or that a name is a crowd. Both
+commands read this from a file given with `-cast`:
+
+```text
+# The same part at two ages.
+YOUNG EDWARD = EDWARD
+group: THE CROWD
+```
+
+Names are written as the `roles` report prints them. A group role is not cast:
+it has no row among the roles, no doubling pairs and no part in forming
+recording blocks, but its words still count towards studio time. Where nobody
+but a group speaks, the schedule books the group. Details are in the
+[knowledge base](docs/knowledge-base.md#cast-file).
+
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). The test script `testdata/hamlet.fountain` comes
+from elsewhere; see [testdata/README.md](testdata/README.md#hamlet).

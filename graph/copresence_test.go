@@ -2,53 +2,41 @@ package graph
 
 import (
 	"github.com/verkaro/fountain-tools/fountain"
+	"slices"
 	"strings"
 	"testing"
 )
 
 func makeScene(number int, header string, chars ...string) *fountain.Scene {
-	s := &fountain.Scene{
-		Number: number,
-		Header: header,
-		Chars:  make(map[string]bool),
-	}
+	s := &fountain.Scene{Number: number, Header: header}
 	for _, c := range chars {
-		s.Chars[c] = true
+		s.Speeches = append(s.Speeches, fountain.Speech{Character: c})
 	}
 	return s
 }
 
-func makeReport(scenes ...*fountain.Scene) *fountain.ScriptReport {
-	r := &fountain.ScriptReport{
-		Characters: make(map[string]bool),
-		Scenes:     scenes,
-	}
-	for _, s := range scenes {
-		for c := range s.Chars {
-			r.Characters[c] = true
-		}
-	}
-	return r
+func makeScript(scenes ...*fountain.Scene) *fountain.Script {
+	return &fountain.Script{Scenes: scenes}
 }
 
 func TestBuildGraph_Basic(t *testing.T) {
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. KITCHEN", "ALICE", "BOB"),
 		makeScene(2, "EXT. PARK", "ALICE", "CAROL"),
 		makeScene(3, "INT. ROOM", "BOB"),
 	)
-	g := BuildGraph(report)
+	g := BuildGraph(script)
 
 	if !g.Actors["ALICE"] || !g.Actors["BOB"] || !g.Actors["CAROL"] {
 		t.Error("all actors should be in graph")
 	}
-	if !g.Adj["ALICE"]["BOB"] {
+	if g.Adj["ALICE"]["BOB"] != 1 {
 		t.Error("ALICE and BOB should be co-present")
 	}
-	if !g.Adj["ALICE"]["CAROL"] {
+	if g.Adj["ALICE"]["CAROL"] != 1 {
 		t.Error("ALICE and CAROL should be co-present")
 	}
-	if g.Adj["BOB"]["CAROL"] {
+	if g.Adj["BOB"]["CAROL"] != 0 {
 		t.Error("BOB and CAROL should NOT be co-present")
 	}
 	if len(g.Edges) != 2 {
@@ -56,9 +44,20 @@ func TestBuildGraph_Basic(t *testing.T) {
 	}
 }
 
+func TestBuildGraph_CountsScenesNotSpeeches(t *testing.T) {
+	g := BuildGraph(makeScript(
+		makeScene(1, "INT. A", "ALICE", "BOB", "ALICE", "BOB", "ALICE"),
+		makeScene(2, "INT. A", "BOB", "ALICE"),
+	))
+	want := []Edge{{A: "ALICE", B: "BOB", Shared: 2}}
+	if !slices.Equal(g.Edges, want) || g.Adj["ALICE"]["BOB"] != 2 || g.Adj["BOB"]["ALICE"] != 2 {
+		t.Errorf("got %v %v", g.Edges, g.Adj)
+	}
+}
+
 func TestBuildGraph_Empty(t *testing.T) {
-	report := makeReport()
-	g := BuildGraph(report)
+	script := makeScript()
+	g := BuildGraph(script)
 	if len(g.Actors) != 0 {
 		t.Error("expected no actors")
 	}
@@ -68,8 +67,8 @@ func TestBuildGraph_Empty(t *testing.T) {
 }
 
 func TestClusterBlocks_Empty(t *testing.T) {
-	report := makeReport()
-	blocks, weights := ClusterBlocks(report, 5)
+	script := makeScript()
+	blocks, weights := ClusterBlocks(script, 5)
 	if len(blocks) != 0 {
 		t.Errorf("expected 0 blocks, got %d", len(blocks))
 	}
@@ -81,11 +80,11 @@ func TestClusterBlocks_Empty(t *testing.T) {
 func TestClusterBlocks_PrincipalGrouping(t *testing.T) {
 	// With threshold=2, ALICE and BOB (2 scenes each) are both principals.
 	// Both scenes share the same signature → one block with 2 tasks.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. KITCHEN", "ALICE", "BOB"),
 		makeScene(2, "EXT. PARK", "ALICE", "BOB"),
 	)
-	blocks, weights := ClusterBlocks(report, 2)
+	blocks, weights := ClusterBlocks(script, 2)
 
 	for _, w := range weights {
 		if !w.IsPrincipal {
@@ -106,11 +105,11 @@ func TestClusterBlocks_PrincipalGrouping(t *testing.T) {
 func TestClusterBlocks_SoloSupportingScenes(t *testing.T) {
 	// With threshold=5, no actor is principal → all scenes become solo tasks
 	// in one solo block.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. KITCHEN", "ALICE"),
 		makeScene(2, "EXT. PARK", "BOB"),
 	)
-	blocks, _ := ClusterBlocks(report, 5)
+	blocks, _ := ClusterBlocks(script, 5)
 
 	if len(blocks) != 1 {
 		t.Fatalf("expected 1 solo block, got %d", len(blocks))
@@ -126,12 +125,12 @@ func TestClusterBlocks_SoloSupportingScenes(t *testing.T) {
 func TestClusterBlocks_MixedPrincipals(t *testing.T) {
 	// ALICE appears 3 times (principal at threshold=2), BOB 1 time (supporting).
 	// All 3 scenes have signature "ALICE" → 1 principal block.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "ALICE", "BOB"),
 		makeScene(2, "INT. B", "ALICE"),
 		makeScene(3, "INT. C", "ALICE"),
 	)
-	blocks, weights := ClusterBlocks(report, 2)
+	blocks, weights := ClusterBlocks(script, 2)
 
 	alicePrincipal, bobPrincipal := false, false
 	for _, w := range weights {
@@ -162,12 +161,12 @@ func TestClusterBlocks_MixedPrincipals(t *testing.T) {
 
 func TestClusterBlocks_IntraBlockDepends(t *testing.T) {
 	// Three scenes, all with same principals → one block, linear depends chain.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "ALICE", "BOB"),
 		makeScene(2, "INT. B", "ALICE", "BOB"),
 		makeScene(3, "INT. C", "ALICE", "BOB"),
 	)
-	blocks, _ := ClusterBlocks(report, 1)
+	blocks, _ := ClusterBlocks(script, 1)
 
 	if len(blocks) != 1 {
 		t.Fatalf("expected 1 block, got %d", len(blocks))
@@ -191,13 +190,13 @@ func TestClusterBlocks_CrossBlockDepends(t *testing.T) {
 	// Two disjoint principal groups: ALICE (scenes 1-2), BOB (scenes 3-4).
 	// With threshold=1, both are principals. Second block's first task
 	// must depend on last task of first block.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "ALICE"),
 		makeScene(2, "INT. B", "ALICE"),
 		makeScene(3, "INT. C", "BOB"),
 		makeScene(4, "INT. D", "BOB"),
 	)
-	blocks, _ := ClusterBlocks(report, 1)
+	blocks, _ := ClusterBlocks(script, 1)
 
 	principalBlocks := []*Block{}
 	for i := range blocks {
@@ -222,10 +221,10 @@ func TestClusterBlocks_CrossBlockDepends(t *testing.T) {
 }
 
 func TestClusterBlocks_TaskIDs(t *testing.T) {
-	report := makeReport(
+	script := makeScript(
 		makeScene(3, "INT. BLOOM FRONT HALL", "ALICE", "BOB"),
 	)
-	blocks, _ := ClusterBlocks(report, 1)
+	blocks, _ := ClusterBlocks(script, 1)
 
 	if len(blocks) == 0 || len(blocks[0].Tasks) == 0 {
 		t.Fatal("expected at least one task")
@@ -243,7 +242,7 @@ func TestClusterBlocks_SoloDependsNearestPrior(t *testing.T) {
 	// ALICE is principal (scenes 1,2,4,5,6 = 5), BOB is supporting (scene 3 only).
 	// Scene 3 is a solo supporting scene and should depend on the nearest prior
 	// principal task (scene 2), NOT the last principal task overall.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "ALICE"),
 		makeScene(2, "INT. B", "ALICE"),
 		makeScene(3, "INT. C", "BOB"), // solo, should depend on scene 2's task
@@ -251,7 +250,7 @@ func TestClusterBlocks_SoloDependsNearestPrior(t *testing.T) {
 		makeScene(5, "INT. E", "ALICE"),
 		makeScene(6, "INT. F", "ALICE"),
 	)
-	blocks, _ := ClusterBlocks(report, 5)
+	blocks, _ := ClusterBlocks(script, 5)
 
 	// Find solo block
 	var soloBlock *Block
@@ -277,7 +276,7 @@ func TestClusterBlocks_SoloDependsNearestPrior(t *testing.T) {
 func TestClusterBlocks_SoloNoChaining(t *testing.T) {
 	// Two solo scenes should each independently depend on their nearest prior,
 	// NOT chain to each other.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "ALICE"),
 		makeScene(2, "INT. B", "ALICE"),
 		makeScene(3, "INT. C", "ALICE"),
@@ -286,7 +285,7 @@ func TestClusterBlocks_SoloNoChaining(t *testing.T) {
 		makeScene(10, "INT. X", "BOB"),   // solo, nearest prior = scene 5
 		makeScene(20, "INT. Y", "CAROL"), // solo, nearest prior = scene 5 (not scene 10)
 	)
-	blocks, _ := ClusterBlocks(report, 5)
+	blocks, _ := ClusterBlocks(script, 5)
 
 	var soloBlock *Block
 	for i := range blocks {
@@ -317,12 +316,12 @@ func TestClusterBlocks_SoloNoChaining(t *testing.T) {
 
 func TestClusterBlocks_SoloBeforeAllPrincipals(t *testing.T) {
 	// Solo scene before any principal → no depends.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "INT. A", "BOB"), // solo (threshold=2, BOB only appears once)
 		makeScene(2, "INT. B", "ALICE"),
 		makeScene(3, "INT. C", "ALICE"),
 	)
-	blocks, _ := ClusterBlocks(report, 2)
+	blocks, _ := ClusterBlocks(script, 2)
 
 	var soloBlock *Block
 	for i := range blocks {
@@ -342,7 +341,7 @@ func TestClusterBlocks_SoloBeforeAllPrincipals(t *testing.T) {
 
 func TestClusterBlocks_AllScenesCovered(t *testing.T) {
 	// 6 scenes across mixed principal/solo scenarios → all scenes covered.
-	report := makeReport(
+	script := makeScript(
 		makeScene(1, "ACT 1 SC 1", "ALICE", "BOB"),
 		makeScene(2, "ACT 1 SC 2", "ALICE", "BOB"),
 		makeScene(3, "ACT 2 SC 1", "BOB", "CAROL"),
@@ -350,7 +349,7 @@ func TestClusterBlocks_AllScenesCovered(t *testing.T) {
 		makeScene(5, "ACT 3 SC 1", "ALICE"),
 		makeScene(6, "ACT 3 SC 2", "CAROL"),
 	)
-	blocks, _ := ClusterBlocks(report, 2)
+	blocks, _ := ClusterBlocks(script, 2)
 
 	total := 0
 	for _, b := range blocks {

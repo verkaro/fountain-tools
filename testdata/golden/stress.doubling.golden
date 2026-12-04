@@ -1,0 +1,7 @@
+Character A,Character B,Shared scenes,Can double
+ALICE,BOB,3,no
+ALICE,CHARLIE,2,no
+ALICE,DAVE,0,yes
+BOB,CHARLIE,1,no
+BOB,DAVE,1,no
+CHARLIE,DAVE,0,yes

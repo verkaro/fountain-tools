@@ -6,10 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/emit"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/graph"
 )
+
+// castScript is the one test script that comes with a cast file, of the same name.
+const castScript = "../testdata/ensemble.fountain"
 
 // generate runs the whole pipeline on a script file.
 func generate(t *testing.T, path string, principalScenes int, split bool) string {
@@ -20,16 +24,23 @@ func generate(t *testing.T, path string, principalScenes int, split bool) string
 	}
 	defer f.Close()
 
-	report, err := fountain.ParseFountain(f)
+	script, err := fountain.Parse(f)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return emitReport(t, report, principalScenes, split)
+	if path == castScript {
+		rules, err := cast.Load(strings.TrimSuffix(path, ".fountain") + ".cast")
+		if err != nil {
+			t.Fatal(err)
+		}
+		script, _ = rules.Apply(script)
+	}
+	return emitScript(t, script, principalScenes, split)
 }
 
-func emitReport(t *testing.T, report *fountain.ScriptReport, principalScenes int, split bool) string {
+func emitScript(t *testing.T, script *fountain.Script, principalScenes int, split bool) string {
 	t.Helper()
-	blocks, weights := graph.ClusterBlocks(report, principalScenes)
+	blocks, weights := graph.ClusterBlocks(script, principalScenes)
 
 	var sb strings.Builder
 	opts := emit.TJPOptions{
@@ -44,19 +55,19 @@ func emitReport(t *testing.T, report *fountain.ScriptReport, principalScenes int
 	return sb.String()
 }
 
-func parse(t *testing.T, script string) *fountain.ScriptReport {
+func parse(t *testing.T, text string) *fountain.Script {
 	t.Helper()
-	report, err := fountain.ParseFountain(strings.NewReader(script))
+	script, err := fountain.Parse(strings.NewReader(text))
 	if err != nil {
 		t.Fatal(err)
 	}
-	return report
+	return script
 }
 
 var oneResource = regexp.MustCompile(`^ +allocate [A-Za-z0-9_-]+( +#.*)?$`)
 
 func TestAllocateTakesOneResource(t *testing.T) {
-	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain"} {
+	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain", "../testdata/hamlet.fountain", castScript} {
 		// A threshold of 2 gives both principals and supporting actors.
 		for _, split := range []bool{false, true} {
 			lines := 0
@@ -78,20 +89,20 @@ func TestAllocateTakesOneResource(t *testing.T) {
 
 func TestAllocatePrimary(t *testing.T) {
 	// BOB has more scenes than ALICE, so BOB is allocated where they meet.
-	out := emitReport(t, parse(t, "INT. A - DAY\n\nALICE\nHi.\n\nBOB\nHi.\n\nINT. B - DAY\n\nBOB\nHi.\n"), 1, false)
+	out := emitScript(t, parse(t, "INT. A - DAY\n\nALICE\nHi.\n\nBOB\nHi.\n\nINT. B - DAY\n\nBOB\nHi.\n"), 1, false)
 	if !strings.Contains(out, "allocate bob  # also requires: alice\n") {
 		t.Errorf("want bob allocated:\n%s", out)
 	}
 
 	// Equal scene counts: first name alphabetically.
-	out = emitReport(t, parse(t, "INT. A - DAY\n\nZED\nHi.\n\nAMY\nHi.\n"), 1, false)
+	out = emitScript(t, parse(t, "INT. A - DAY\n\nZED\nHi.\n\nAMY\nHi.\n"), 1, false)
 	if !strings.Contains(out, "allocate amy  # also requires: zed\n") {
 		t.Errorf("want amy allocated:\n%s", out)
 	}
 }
 
 func TestQuotesAndBackslashesRemovedFromStrings(t *testing.T) {
-	out := emitReport(t, parse(t, "INT. THE \"RED\" ROOM \\ DEN - DAY\n\nAL \"ACE\" LEE\nHi.\n"), 1, false)
+	out := emitScript(t, parse(t, "INT. THE \"RED\" ROOM \\ DEN - DAY\n\nAL \"ACE\" LEE\nHi.\n"), 1, false)
 	for _, want := range []string{`"Sc.1 INT. THE 'RED' ROOM / DEN - DAY"`, `"AL 'ACE' LEE"`} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %s:\n%s", want, out)

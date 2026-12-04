@@ -1,0 +1,31 @@
+=== stdout ===
+ACTOR WEIGHTS
+  Principal actors (>= 2 scenes):
+    ALICE                  4 scenes   ████████████████████
+    BOB                    4 scenes   ████████████████████
+    CHARLIE                2 scenes   ██████████
+
+  Supporting actors (< 2 scenes):
+    DAVE                   1 scenes
+
+RECORDING BLOCKS
+  Block 1:  ALICE + BOB               2 scenes   est. 0.6h
+    Sc.1    INT. QUIET ROOM - DAY               ALICE, BOB
+    Sc.2    FORCED SCENE HEADER                 ALICE, BOB
+  Block 2:  ALICE + CHARLIE           1 scenes   est. 0.3h
+    Sc.3    EXT. NOISY STREET - DAY             ALICE, CHARLIE
+  Block 3:  BOB                       1 scenes   est. 0.3h
+    Sc.4    INT. THE VOID - NIGHT               BOB, DAVE
+  Block 4:  ALICE + BOB + CHARLIE     1 scenes   est. 0.3h
+    Sc.6    EXT. THE FINALE - DAY               ALICE, BOB, CHARLIE
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  Sc.4    INT. THE VOID - NIGHT               principal: BOB   overdub: DAVE
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  (none)
+
+TOTALS
+  Blocks: 4   Solo scenes: 0   Total tasks: 5
+  Estimated recording hours: 1.5h  (not counting breaks, setup, direction)
+=== stderr ===

@@ -10,52 +10,45 @@ import (
 
 // Edge represents a co-presence relationship between two actors.
 type Edge struct {
-	A, B string
+	A, B   string // A sorts before B
+	Shared int    // number of scenes in which both speak
 }
 
 // CoPresenceGraph is an adjacency list of co-presence edges.
 type CoPresenceGraph struct {
 	Actors map[string]bool
-	Edges  []Edge
-	// Adj[A][B] = true iff A and B share at least one scene.
-	Adj map[string]map[string]bool
+	Edges  []Edge // sorted by A, then B
+	// Adj[A][B] is the number of scenes A and B share; 0 if they never meet.
+	Adj map[string]map[string]int
 }
 
 // BuildGraph constructs the co-presence graph from a parsed script.
-func BuildGraph(report *fountain.ScriptReport) *CoPresenceGraph {
+func BuildGraph(script *fountain.Script) *CoPresenceGraph {
 	g := &CoPresenceGraph{
 		Actors: make(map[string]bool),
-		Adj:    make(map[string]map[string]bool),
+		Adj:    make(map[string]map[string]int),
 	}
 
-	for _, scene := range report.Scenes {
-		chars := sortedKeys(scene.Chars)
-		for _, c := range chars {
-			g.Actors[c] = true
-		}
-		for i := 0; i < len(chars); i++ {
-			for j := i + 1; j < len(chars); j++ {
-				a, b := chars[i], chars[j]
+	for _, scene := range script.Scenes {
+		chars := scene.Speakers() // each once, however often they speak
+		for _, a := range chars {
+			g.Actors[a] = true
+			for _, b := range chars {
+				if a == b {
+					continue
+				}
 				if g.Adj[a] == nil {
-					g.Adj[a] = make(map[string]bool)
+					g.Adj[a] = make(map[string]int)
 				}
-				if g.Adj[b] == nil {
-					g.Adj[b] = make(map[string]bool)
-				}
-				g.Adj[a][b] = true
-				g.Adj[b][a] = true
+				g.Adj[a][b]++
 			}
 		}
 	}
 
-	seen := make(map[string]bool)
 	for a, neighbors := range g.Adj {
-		for b := range neighbors {
-			key := a + "\x00" + b
-			rkey := b + "\x00" + a
-			if !seen[key] && !seen[rkey] {
-				seen[key] = true
-				g.Edges = append(g.Edges, Edge{A: a, B: b})
+		for b, shared := range neighbors {
+			if a < b {
+				g.Edges = append(g.Edges, Edge{A: a, B: b, Shared: shared})
 			}
 		}
 	}
@@ -82,6 +75,7 @@ type SceneTask struct {
 	Label     string // Human-readable label, e.g. "Sc.3 INT. BLOOM FRONT HALL - NIGHT"
 	Scene     *fountain.Scene
 	Actors    map[string]bool // actors in this specific scene
+	Groups    []string        // group roles speaking in the scene, sorted; not in Actors
 	DependsOn string          // base task ID this depends on (empty if none)
 }
 
@@ -107,11 +101,11 @@ type taskRef struct {
 // Principal blocks are sorted by first scene number.
 // Solo blocks (empty signature) appear last; each solo task independently depends on
 // the nearest prior principal task by scene number.
-func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block, []ActorWeight) {
+func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []ActorWeight) {
 	// Step 1: Count scene appearances per actor, mark principals.
 	counts := make(map[string]int)
-	for _, scene := range report.Scenes {
-		for actor := range scene.Chars {
+	for _, scene := range script.Scenes {
+		for _, actor := range scene.Speakers() {
 			counts[actor]++
 		}
 	}
@@ -137,12 +131,12 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 	}
 	sigMap := make(map[string]*sigEntry)
 
-	for _, scene := range report.Scenes {
-		if len(scene.Chars) == 0 {
+	for _, scene := range script.Scenes {
+		if len(scene.Speeches) == 0 {
 			continue
 		}
 		var principals []string
-		for actor := range scene.Chars {
+		for _, actor := range scene.Speakers() {
 			if isPrincipal[actor] {
 				principals = append(principals, actor)
 			}
@@ -204,7 +198,7 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 		principalNames := strings.Split(grp.sig, "|")
 		slugs := make([]string, len(principalNames))
 		for i, p := range principalNames {
-			slugs[i] = actorSlug(p)
+			slugs[i] = Slug(p)
 		}
 		blockID := "block_" + strings.Join(slugs, "_")
 		if len(blockID) > 60 {
@@ -218,7 +212,7 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 		var prevTaskID string
 
 		for _, scene := range grp.scenes {
-			for a := range scene.Chars {
+			for _, a := range scene.Speakers() {
 				allActors[a] = true
 			}
 
@@ -238,16 +232,17 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 				dependsOn = lastTaskID
 			}
 
-			actorsCopy := make(map[string]bool)
-			for a := range scene.Chars {
-				actorsCopy[a] = true
+			actors := make(map[string]bool)
+			for _, a := range scene.Speakers() {
+				actors[a] = true
 			}
 
 			task := &SceneTask{
 				ID:        taskID,
 				Label:     label,
 				Scene:     scene,
-				Actors:    actorsCopy,
+				Actors:    actors,
+				Groups:    scene.Groups(),
 				DependsOn: dependsOn,
 			}
 			tasks = append(tasks, task)
@@ -279,14 +274,14 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 		var soloTasks []*SceneTask
 
 		for _, scene := range soloGroup.scenes {
-			for a := range scene.Chars {
+			for _, a := range scene.Speakers() {
 				allActors[a] = true
 			}
 
 			var taskID string
-			sceneActors := sortedKeys(scene.Chars)
+			sceneActors := scene.Speakers()
 			if len(sceneActors) == 1 {
-				taskID = fmt.Sprintf("scene_solo_%s_s%03d", actorSlug(sceneActors[0]), scene.Number)
+				taskID = fmt.Sprintf("scene_solo_%s_s%03d", Slug(sceneActors[0]), scene.Number)
 			} else {
 				taskID = fmt.Sprintf("scene_solo_s%03d", scene.Number)
 			}
@@ -307,16 +302,17 @@ func ClusterBlocks(report *fountain.ScriptReport, principalScenes int) ([]Block,
 				}
 			}
 
-			actorsCopy := make(map[string]bool)
-			for a := range scene.Chars {
-				actorsCopy[a] = true
+			actors := make(map[string]bool)
+			for _, a := range scene.Speakers() {
+				actors[a] = true
 			}
 
 			soloTasks = append(soloTasks, &SceneTask{
 				ID:        taskID,
 				Label:     label,
 				Scene:     scene,
-				Actors:    actorsCopy,
+				Actors:    actors,
+				Groups:    scene.Groups(),
 				DependsOn: dependsOn,
 			})
 		}
@@ -338,19 +334,6 @@ func shortHash(s string) string {
 	h := fnv.New32a()
 	h.Write([]byte(s))
 	return fmt.Sprintf("%06x", h.Sum32()%(1<<24))
-}
-
-// actorSlug converts an actor name to a lowercase underscore identifier.
-func actorSlug(name string) string {
-	name = strings.ToLower(name)
-	name = strings.ReplaceAll(name, " ", "_")
-	var b strings.Builder
-	for _, r := range name {
-		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '_' {
-			b.WriteRune(r)
-		}
-	}
-	return b.String()
 }
 
 func sortedKeys(m map[string]bool) []string {

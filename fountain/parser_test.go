@@ -2,24 +2,27 @@ package fountain
 
 import (
 	"os"
+	"slices"
 	"strings"
 	"testing"
 )
 
-func TestParseFountain_Empty(t *testing.T) {
-	r, err := ParseFountain(strings.NewReader(""))
+func speaks(names []string, name string) bool { return slices.Contains(names, name) }
+
+func TestParse_Empty(t *testing.T) {
+	r, err := Parse(strings.NewReader(""))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(r.Scenes) != 0 {
 		t.Errorf("expected 0 scenes, got %d", len(r.Scenes))
 	}
-	if len(r.Characters) != 0 {
-		t.Errorf("expected 0 characters, got %d", len(r.Characters))
+	if len(r.Characters()) != 0 {
+		t.Errorf("expected 0 characters, got %d", len(r.Characters()))
 	}
 }
 
-func TestParseFountain_BasicScene(t *testing.T) {
+func TestParse_BasicScene(t *testing.T) {
 	input := `INT. KITCHEN - DAY
 
 ALICE
@@ -28,7 +31,7 @@ Hello world.
 BOB
 Hi there.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,18 +42,18 @@ Hi there.
 	if scene.Number != 1 {
 		t.Errorf("expected scene number 1, got %d", scene.Number)
 	}
-	if !scene.Chars["ALICE"] {
+	if !speaks(scene.Speakers(), "ALICE") {
 		t.Error("expected ALICE in scene")
 	}
-	if !scene.Chars["BOB"] {
+	if !speaks(scene.Speakers(), "BOB") {
 		t.Error("expected BOB in scene")
 	}
-	if !r.Characters["ALICE"] {
+	if !speaks(r.Characters(), "ALICE") {
 		t.Error("expected ALICE in characters")
 	}
 }
 
-func TestParseFountain_MultipleScenes(t *testing.T) {
+func TestParse_MultipleScenes(t *testing.T) {
 	input := `INT. KITCHEN - DAY
 
 ALICE
@@ -64,28 +67,28 @@ Outside.
 CAROL
 Also outside.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(r.Scenes) != 2 {
 		t.Fatalf("expected 2 scenes, got %d", len(r.Scenes))
 	}
-	if !r.Scenes[0].Chars["ALICE"] {
+	if !speaks(r.Scenes[0].Speakers(), "ALICE") {
 		t.Error("scene 1 should have ALICE")
 	}
-	if r.Scenes[0].Chars["BOB"] {
+	if speaks(r.Scenes[0].Speakers(), "BOB") {
 		t.Error("scene 1 should not have BOB")
 	}
-	if !r.Scenes[1].Chars["BOB"] {
+	if !speaks(r.Scenes[1].Speakers(), "BOB") {
 		t.Error("scene 2 should have BOB")
 	}
-	if !r.Scenes[1].Chars["CAROL"] {
+	if !speaks(r.Scenes[1].Speakers(), "CAROL") {
 		t.Error("scene 2 should have CAROL")
 	}
 }
 
-func TestParseFountain_PreScene(t *testing.T) {
+func TestParse_PreScene(t *testing.T) {
 	// Characters before first scene heading land in PRE-SCENE
 	input := `NARRATOR
 Once upon a time...
@@ -95,7 +98,7 @@ INT. HOUSE - DAY
 ALICE
 Yes.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,18 +110,18 @@ Yes.
 	if preScene.Header != "PRE-SCENE" {
 		t.Errorf("expected PRE-SCENE header, got %q", preScene.Header)
 	}
-	if !preScene.Chars["NARRATOR"] {
+	if !speaks(preScene.Speakers(), "NARRATOR") {
 		t.Error("NARRATOR should be in PRE-SCENE")
 	}
 }
 
-func TestParseFountain_ContdStripped(t *testing.T) {
+func TestParse_ContdStripped(t *testing.T) {
 	input := `INT. ROOM - DAY (CONT'D)
 
 ALICE
 Hello.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +133,7 @@ Hello.
 	}
 }
 
-func TestParseFountain_CharacterCleaning(t *testing.T) {
+func TestParse_CharacterCleaning(t *testing.T) {
 	input := `INT. ROOM - DAY
 
 ALICE (V.O.)
@@ -139,19 +142,19 @@ Voice over line.
 BOB (CONT'D)
 Continued line.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !r.Characters["ALICE"] {
+	if !speaks(r.Characters(), "ALICE") {
 		t.Error("ALICE (V.O.) should clean to ALICE")
 	}
-	if !r.Characters["BOB"] {
+	if !speaks(r.Characters(), "BOB") {
 		t.Error("BOB (CONT'D) should clean to BOB")
 	}
 }
 
-func TestParseFountain_TransitionsNotCharacters(t *testing.T) {
+func TestParse_TransitionsNotCharacters(t *testing.T) {
 	input := `INT. ROOM - DAY
 
 ALICE
@@ -164,31 +167,31 @@ INT. OTHER ROOM - DAY
 BOB
 Hi.
 `
-	r, err := ParseFountain(strings.NewReader(input))
+	r, err := Parse(strings.NewReader(input))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if r.Characters["CUT TO"] {
+	if speaks(r.Characters(), "CUT TO") {
 		t.Error("CUT TO should not be a character")
 	}
 }
 
-func TestParseFountain_StressTest(t *testing.T) {
+func TestParse_StressTest(t *testing.T) {
 	f, err := os.Open("../testdata/stress.fountain")
 	if err != nil {
 		t.Skip("stress.fountain not found:", err)
 	}
 	defer f.Close()
 
-	r, err := ParseFountain(f)
+	r, err := Parse(f)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(r.Scenes) == 0 {
 		t.Error("expected at least one scene")
 	}
-	if len(r.Characters) == 0 {
+	if len(r.Characters()) == 0 {
 		t.Error("expected at least one character")
 	}
-	t.Logf("stress_test: %d scenes, %d characters", len(r.Scenes), len(r.Characters))
+	t.Logf("stress_test: %d scenes, %d characters", len(r.Scenes), len(r.Characters()))
 }

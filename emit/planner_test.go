@@ -14,7 +14,7 @@ const localScript = "../testdata/local/Big-Fish.fountain"
 // TestPlannersAcceptOutput feeds generated files to whichever planners are
 // installed.
 func TestPlannersAcceptOutput(t *testing.T) {
-	scripts := []string{"../testdata/stress.fountain", "../testdata/signal.fountain"}
+	scripts := []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain", "../testdata/hamlet.fountain"}
 	if _, err := os.Stat(localScript); err == nil {
 		scripts = append(scripts, localScript)
 	}
@@ -25,7 +25,7 @@ func TestPlannersAcceptOutput(t *testing.T) {
 			if err != nil {
 				t.Skipf("%s not installed", planner)
 			}
-			for _, script := range scripts {
+			for _, script := range append(scripts, castScript) {
 				for _, split := range []bool{false, true} {
 					for _, threshold := range []int{2, 5} {
 						path := filepath.Join(t.TempDir(), "out.tjp")
