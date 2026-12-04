@@ -25,10 +25,12 @@ const (
 	localScript = testdata + "/local/Big-Fish.fountain"
 )
 
-var variants = []struct {
+type variant struct {
 	name  string
 	flags []string
-}{
+}
+
+var variants = []variant{
 	{"default", nil},
 	{"threshold2", []string{"-principal-scenes", "2"}},
 	{"split", []string{"-split-overdubs"}},
@@ -72,7 +74,7 @@ func run(t *testing.T, bin, script string, flags []string) string {
 	return all.String()
 }
 
-func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
+func compare(t *testing.T, bin, script, goldenDir string, mustExist bool, variants []variant) {
 	t.Helper()
 	stem := strings.TrimSuffix(filepath.Base(script), ".fountain")
 	for _, v := range variants {
@@ -109,14 +111,26 @@ func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
 
 func TestGolden(t *testing.T) {
 	bin := build(t)
-	for _, name := range []string{"stress", "signal", "blocks", "names"} {
-		compare(t, bin, filepath.Join(testdata, name+".fountain"), filepath.Join(testdata, "golden"), true)
+	for _, name := range []string{"stress", "signal", "blocks", "names", "ensemble"} {
+		compare(t, bin, filepath.Join(testdata, name+".fountain"), filepath.Join(testdata, "golden"), true, variants)
 	}
+}
+
+func TestCastGolden(t *testing.T) {
+	castFile, err := filepath.Abs(filepath.Join(testdata, "ensemble.cast"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cases []variant
+	for _, v := range variants {
+		cases = append(cases, variant{"cast-" + v.name, append([]string{"-cast", castFile}, v.flags...)})
+	}
+	compare(t, build(t), filepath.Join(testdata, "ensemble.fountain"), filepath.Join(testdata, "golden"), true, cases)
 }
 
 func TestLocalGolden(t *testing.T) {
 	if _, err := os.Stat(localScript); err != nil {
 		t.Skip("no local full-length script")
 	}
-	compare(t, build(t), localScript, filepath.Join(testdata, "local", "golden"), false)
+	compare(t, build(t), localScript, filepath.Join(testdata, "local", "golden"), false, variants)
 }

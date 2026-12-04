@@ -1,0 +1,4 @@
+Character A,Character B,Shared scenes,Can double
+MOTHER,NELL,2,no
+MOTHER,STALLHOLDER,0,yes
+NELL,STALLHOLDER,1,no

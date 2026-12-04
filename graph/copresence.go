@@ -75,6 +75,7 @@ type SceneTask struct {
 	Label     string // Human-readable label, e.g. "Sc.3 INT. BLOOM FRONT HALL - NIGHT"
 	Scene     *fountain.Scene
 	Actors    map[string]bool // actors in this specific scene
+	Groups    []string        // group roles speaking in the scene, sorted; not in Actors
 	DependsOn string          // base task ID this depends on (empty if none)
 }
 
@@ -241,6 +242,7 @@ func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []Act
 				Label:     label,
 				Scene:     scene,
 				Actors:    actors,
+				Groups:    scene.Groups(),
 				DependsOn: dependsOn,
 			}
 			tasks = append(tasks, task)
@@ -310,6 +312,7 @@ func ClusterBlocks(script *fountain.Script, principalScenes int) ([]Block, []Act
 				Label:     label,
 				Scene:     scene,
 				Actors:    actors,
+				Groups:    scene.Groups(),
 				DependsOn: dependsOn,
 			})
 		}

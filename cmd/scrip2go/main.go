@@ -3,6 +3,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/emit"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/graph"
@@ -22,6 +23,7 @@ func main() {
 		minEffort       = flag.Float64("min-effort", 0.25, "Minimum hours per scene task")
 		splitOverdubs   = flag.Bool("split-overdubs", false, "Split scenes into principal (_p) and overdub (_o) tasks")
 		inspect         = flag.Bool("inspect", false, "Print analysis table; do not emit .tjp")
+		castPath        = flag.String("cast", "", "Cast file with aliases and group roles")
 		verbose         = flag.Bool("v", false, "Verbose: print actor weights, signatures, block assignments to stderr")
 	)
 	flag.Parse()
@@ -46,6 +48,19 @@ func main() {
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error parsing %s: %v\n", scriptPath, err)
 		os.Exit(1)
+	}
+
+	if *castPath != "" {
+		rules, err := cast.Load(*castPath)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			os.Exit(1)
+		}
+		var warnings []string
+		script, warnings = rules.Apply(script)
+		for _, warning := range warnings {
+			fmt.Fprintf(os.Stderr, "Warning: %s: %s\n", *castPath, warning)
+		}
 	}
 
 	if len(script.Scenes) == 0 {
@@ -189,9 +204,8 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 		fmt.Printf("  Block %d:  %-25s %d scenes   est. %.1fh\n",
 			idx+1, b.Label, len(b.Tasks), estHours)
 		for _, task := range b.Tasks {
-			cast := sortedKeys(task.Actors)
 			fmt.Printf("    Sc.%-4d %-35s %s\n",
-				task.Scene.Number, task.Scene.Header, strings.Join(cast, ", "))
+				task.Scene.Number, task.Scene.Header, inScene(task))
 		}
 	}
 	if len(principalBlocks) == 0 {
@@ -223,7 +237,6 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	fmt.Printf("SOLO SUPPORTING SCENES → scheduled after nearest prior principal\n")
 	if soloBlock != nil && len(soloBlock.Tasks) > 0 {
 		for _, task := range soloBlock.Tasks {
-			cast := sortedKeys(task.Actors)
 			afterDesc := "(no prior principal)"
 			if task.DependsOn != "" {
 				if sc, ok := taskIDToScene[task.DependsOn]; ok {
@@ -234,7 +247,7 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 			}
 			fmt.Printf("  Sc.%-4d %-35s %-25s %s\n",
 				task.Scene.Number, task.Scene.Header,
-				strings.Join(cast, ", "), afterDesc)
+				inScene(task), afterDesc)
 		}
 	} else {
 		fmt.Printf("  (none)\n")
@@ -258,6 +271,15 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	fmt.Printf("TOTALS\n")
 	fmt.Printf("  Blocks: %d   Solo scenes: %d   Total tasks: %d\n", numBlocks, numSolo, numTotal)
 	fmt.Printf("  Estimated recording hours: %.1fh  (not counting breaks, setup, direction)\n", totalHours)
+}
+
+// inScene lists who speaks in a task's scene.
+func inScene(task *graph.SceneTask) string {
+	names := sortedKeys(task.Actors)
+	for _, g := range task.Groups {
+		names = append(names, g+" (group)")
+	}
+	return strings.Join(names, ", ")
 }
 
 func printVerbose(blocks []graph.Block, weights []graph.ActorWeight) {

@@ -6,6 +6,7 @@
 | `signal.fountain` | Short three-scene ensemble script |
 | `blocks.fountain` | Pre-scene, solo and silent scenes, several recording blocks |
 | `names.fountain` | Names that would collide or lose letters as identifiers |
+| `ensemble.fountain`, `ensemble.cast` | Aliases and group roles |
 | `golden/` | What `scrip2go` and `script-auditor` write for the scripts above |
 | `local/` | Not tracked. Put full-length scripts here that must not be published |
 

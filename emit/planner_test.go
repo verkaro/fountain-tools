@@ -25,7 +25,7 @@ func TestPlannersAcceptOutput(t *testing.T) {
 			if err != nil {
 				t.Skipf("%s not installed", planner)
 			}
-			for _, script := range scripts {
+			for _, script := range append(scripts, castScript) {
 				for _, split := range []bool{false, true} {
 					for _, threshold := range []int{2, 5} {
 						path := filepath.Join(t.TempDir(), "out.tjp")

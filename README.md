@@ -38,6 +38,7 @@ Flags go before the script name.
 | `-words-per-hour` | `150` | Spoken words per studio hour |
 | `-min-effort` | `0.25` | Minimum hours per scene task |
 | `-split-overdubs` | off | Separate tasks for principals and overdubs |
+| `-cast` | none | [Cast file](#cast-file) with aliases and group roles |
 | `-inspect` | off | Print the analysis and write nothing |
 | `-v` | off | Print weights and block assignments to stderr |
 
@@ -67,9 +68,27 @@ The result is an estimate to review and edit, not an optimized schedule.
 |---|---|---|
 | `-report` | `roles` | Which report to write |
 | `-o` | standard output | Output file; an existing file is not replaced |
+| `-cast` | none | [Cast file](#cast-file) with aliases and group roles |
 
 Flags go before the script name; `-` reads the script from standard input. Only
 speaking characters count as being in a scene.
+
+## Cast file
+
+A script can't say that two names are one part, or that a name is a crowd. Both
+commands read this from a file given with `-cast`:
+
+```text
+# The same part at two ages.
+YOUNG EDWARD = EDWARD
+group: THE CROWD
+```
+
+Names are written as the `roles` report prints them. A group role is not cast:
+it has no row among the roles, no doubling pairs and no part in forming
+recording blocks, but its words still count towards studio time. Where nobody
+but a group speaks, the schedule books the group. Details are in the
+[knowledge base](docs/knowledge-base.md#cast-file).
 
 ## License
 

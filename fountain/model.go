@@ -23,6 +23,7 @@ type Speech struct {
 	Character  string   // cleaned name
 	Extensions []string // V.O., CONT'D, ...
 	Dual       bool     // marked with ^
+	Group      bool     // a group role; never set by Parse, see package cast
 	Lines      []Line
 	SourceLine int // line of the cue, counting from 1
 }
@@ -33,7 +34,8 @@ type Line struct {
 	Parenthetical bool // not spoken
 }
 
-// Characters returns the names of everyone who speaks, sorted.
+// Characters returns the names of everyone who speaks, sorted, leaving out group
+// roles.
 func (s *Script) Characters() []string {
 	var names []string
 	for _, scene := range s.Scenes {
@@ -43,17 +45,25 @@ func (s *Script) Characters() []string {
 	return slices.Compact(names)
 }
 
-// Speakers returns the names of those who speak in the scene, sorted.
-func (s *Scene) Speakers() []string {
+// Speakers returns the names of those who speak in the scene, sorted, leaving out
+// group roles.
+func (s *Scene) Speakers() []string { return s.names(false) }
+
+// Groups returns the names of the group roles that speak in the scene, sorted.
+func (s *Scene) Groups() []string { return s.names(true) }
+
+func (s *Scene) names(group bool) []string {
 	var names []string
 	for _, speech := range s.Speeches {
-		names = append(names, speech.Character)
+		if speech.Group == group {
+			names = append(names, speech.Character)
+		}
 	}
 	slices.Sort(names)
 	return slices.Compact(names)
 }
 
-// Words returns the number of words spoken in the scene.
+// Words returns the number of words spoken in the scene, group roles included.
 func (s *Scene) Words() int {
 	n := 0
 	for _, speech := range s.Speeches {

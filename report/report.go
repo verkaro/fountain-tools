@@ -15,7 +15,7 @@ type Role struct {
 	Words    int     // spoken words
 	Speeches int     // blocks of dialogue under a cue
 	Scenes   int     // scenes in which the character speaks
-	Share    float64 // percentage of all the words spoken in the script
+	Share    float64 // percentage of all words spoken, group roles' included
 }
 
 // Roles returns every character, the most words first and ties by name.
@@ -30,10 +30,13 @@ func Roles(script *fountain.Script) []Role {
 			byName[name].Scenes++
 		}
 		for _, speech := range scene.Speeches {
+			total += speech.Words()
+			if speech.Group {
+				continue
+			}
 			role := byName[speech.Character]
 			role.Speeches++
 			role.Words += speech.Words()
-			total += speech.Words()
 		}
 	}
 

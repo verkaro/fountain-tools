@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -44,7 +45,9 @@ func invoke(dir, stdin, bin string, args ...string) result {
 	return result{stdout.String(), stderr.String(), err}
 }
 
-func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
+// compare checks every report on script, with the flags given. label tells the
+// golden files for different flags apart.
+func compare(t *testing.T, bin, script, goldenDir string, mustExist bool, label string, flags ...string) {
 	t.Helper()
 	abs, err := filepath.Abs(script)
 	if err != nil {
@@ -52,16 +55,16 @@ func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
 	}
 	stem := strings.TrimSuffix(filepath.Base(script), ".fountain")
 	for _, name := range report.Names {
-		t.Run(stem+"/"+name, func(t *testing.T) {
+		t.Run(stem+"/"+label+name, func(t *testing.T) {
 			dir := t.TempDir()
-			got := invoke(dir, "", bin, "-report", name, abs)
+			got := invoke(dir, "", bin, append(slices.Clone(flags), "-report", name, abs)...)
 			if got.err != nil || got.stderr != "" {
 				t.Fatalf("%v: %s", got.err, got.stderr)
 			}
 			if left, _ := os.ReadDir(dir); len(left) != 0 {
 				t.Errorf("wrote files in the current directory: %v", left)
 			}
-			path := filepath.Join(goldenDir, stem+"."+name+".golden")
+			path := filepath.Join(goldenDir, stem+"."+label+name+".golden")
 			if *update {
 				if err := os.MkdirAll(goldenDir, 0o755); err != nil {
 					t.Fatal(err)
@@ -87,8 +90,40 @@ func compare(t *testing.T, bin, script, goldenDir string, mustExist bool) {
 
 func TestGolden(t *testing.T) {
 	bin := build(t)
-	for _, name := range []string{"stress", "signal", "blocks", "names"} {
-		compare(t, bin, filepath.Join(testdata, name+".fountain"), filepath.Join(testdata, "golden"), true)
+	for _, name := range []string{"stress", "signal", "blocks", "names", "ensemble"} {
+		compare(t, bin, filepath.Join(testdata, name+".fountain"), filepath.Join(testdata, "golden"), true, "")
+	}
+}
+
+func TestCastGolden(t *testing.T) {
+	castFile, err := filepath.Abs(filepath.Join(testdata, "ensemble.cast"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	compare(t, build(t), filepath.Join(testdata, "ensemble.fountain"), filepath.Join(testdata, "golden"), true, "cast-", "-cast", castFile)
+}
+
+func TestCastMessages(t *testing.T) {
+	bin := build(t)
+	dir := t.TempDir()
+	for name, text := range map[string]string{"typo.cast": "group: AL\ngroup: NOBODY\n", "bad.cast": "AL = AL\n"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	got := invoke(dir, small, bin, "-cast", "typo.cast", "-")
+	if got.err != nil || !strings.Contains(got.stderr, "typo.cast: line 2: NOBODY does not speak") {
+		t.Errorf("warning: %v %q", got.err, got.stderr)
+	}
+	for _, file := range []string{"bad.cast", "none.cast"} {
+		got := invoke(dir, small, bin, "-cast", file, "-o", "new.csv", "-")
+		if got.err == nil || !strings.Contains(got.stderr, file) {
+			t.Errorf("%s: %v %q", file, got.err, got.stderr)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "new.csv")); err == nil {
+		t.Error("a failed run created its output file")
 	}
 }
 
@@ -97,7 +132,7 @@ func TestLocalGolden(t *testing.T) {
 	if _, err := os.Stat(script); err != nil {
 		t.Skip("no local full-length script")
 	}
-	compare(t, build(t), script, filepath.Join(testdata, "local", "golden"), false)
+	compare(t, build(t), script, filepath.Join(testdata, "local", "golden"), false, "")
 }
 
 const small = "INT. A - DAY\n\nAL\nHi.\n"

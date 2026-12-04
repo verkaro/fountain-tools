@@ -6,10 +6,14 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/emit"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/graph"
 )
+
+// castScript is the one test script that comes with a cast file, of the same name.
+const castScript = "../testdata/ensemble.fountain"
 
 // generate runs the whole pipeline on a script file.
 func generate(t *testing.T, path string, principalScenes int, split bool) string {
@@ -23,6 +27,13 @@ func generate(t *testing.T, path string, principalScenes int, split bool) string
 	script, err := fountain.Parse(f)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if path == castScript {
+		rules, err := cast.Load(strings.TrimSuffix(path, ".fountain") + ".cast")
+		if err != nil {
+			t.Fatal(err)
+		}
+		script, _ = rules.Apply(script)
 	}
 	return emitScript(t, script, principalScenes, split)
 }
@@ -56,7 +67,7 @@ func parse(t *testing.T, text string) *fountain.Script {
 var oneResource = regexp.MustCompile(`^ +allocate [A-Za-z0-9_-]+( +#.*)?$`)
 
 func TestAllocateTakesOneResource(t *testing.T) {
-	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain"} {
+	for _, path := range []string{"../testdata/stress.fountain", "../testdata/signal.fountain", "../testdata/names.fountain", castScript} {
 		// A threshold of 2 gives both principals and supporting actors.
 		for _, split := range []bool{false, true} {
 			lines := 0

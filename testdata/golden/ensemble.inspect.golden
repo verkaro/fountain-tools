@@ -1,0 +1,28 @@
+=== stdout ===
+ACTOR WEIGHTS
+  (no principals at threshold 5)
+
+  Supporting actors (< 5 scenes):
+    MOTHER                 2 scenes
+    NELL                   2 scenes
+    THE CROWD              2 scenes
+    YOUNG NELL             2 scenes
+    A VOICE IN THE CROWD   1 scenes
+    STALLHOLDER            1 scenes
+
+RECORDING BLOCKS
+  (none — no principal actors at threshold 5)
+
+OVERDUB CANDIDATES (scenes with both principal and supporting actors)
+  (none)
+
+SOLO SUPPORTING SCENES → scheduled after nearest prior principal
+  Sc.1    INT. COTTAGE - DAY                  MOTHER, YOUNG NELL        (no prior principal)
+  Sc.2    EXT. MARKET - DAY                   NELL, STALLHOLDER, THE CROWD (no prior principal)
+  Sc.3    EXT. SQUARE - NIGHT                 THE CROWD                 (no prior principal)
+  Sc.4    INT. COTTAGE - NIGHT                A VOICE IN THE CROWD, MOTHER, NELL, YOUNG NELL (no prior principal)
+
+TOTALS
+  Blocks: 0   Solo scenes: 4   Total tasks: 4
+  Estimated recording hours: 1.2h  (not counting breaks, setup, direction)
+=== stderr ===

@@ -47,13 +47,13 @@ ALICE,33,5,32.67,4
 CHARLIE,13,2,12.87,2
 DAVE,13,1,12.87,1
 `,
-		"scenes": `Scene,Script number,Header,Speakers,Cast size,Words
-1,,INT. QUIET ROOM - DAY,ALICE; BOB,2,37
-2,,FORCED SCENE HEADER,ALICE; BOB,2,23
-3,,EXT. NOISY STREET - DAY,ALICE; CHARLIE,2,17
-4,,INT. THE VOID - NIGHT,BOB; DAVE,2,18
-5,,INT. THE SILENT ROOM - DAY,,0,0
-6,,EXT. THE FINALE - DAY,ALICE; BOB; CHARLIE,3,6
+		"scenes": `Scene,Script number,Header,Speakers,Cast size,Words,Group roles
+1,,INT. QUIET ROOM - DAY,ALICE; BOB,2,37,
+2,,FORCED SCENE HEADER,ALICE; BOB,2,23,
+3,,EXT. NOISY STREET - DAY,ALICE; CHARLIE,2,17,
+4,,INT. THE VOID - NIGHT,BOB; DAVE,2,18,
+5,,INT. THE SILENT ROOM - DAY,,0,0,
+6,,EXT. THE FINALE - DAY,ALICE; BOB; CHARLIE,3,6,
 `,
 		"doubling": `Character A,Character B,Shared scenes,Can double
 ALICE,BOB,3,no
@@ -107,9 +107,9 @@ func TestTiesAreOrderedByName(t *testing.T) {
 func TestPreSceneAndSilentPart(t *testing.T) {
 	// A part that is only a parenthetical has speeches but no words.
 	s := parse(t, "SMITH, JR.\n(gasps)\n\nINT. A - DAY #4A#\n\nAL\nHi.\n")
-	if got, want := csvOf(t, "scenes", s), `Scene,Script number,Header,Speakers,Cast size,Words
-0,,PRE-SCENE,"SMITH, JR.",1,0
-1,4A,INT. A - DAY,AL,1,1
+	if got, want := csvOf(t, "scenes", s), `Scene,Script number,Header,Speakers,Cast size,Words,Group roles
+0,,PRE-SCENE,"SMITH, JR.",1,0,
+1,4A,INT. A - DAY,AL,1,1,
 `; got != want {
 		t.Errorf("got:\n%s", got)
 	}
@@ -125,6 +125,27 @@ func TestNothingSpoken(t *testing.T) {
 	}
 	if got := csvOf(t, "roles", parse(t, "")); got != "Character,Words,Speeches,Share %,Scenes\n" {
 		t.Errorf("got %q", got)
+	}
+}
+
+// A group role has no row of its own and cannot double, but what it says is
+// still part of the script.
+func TestGroupRoles(t *testing.T) {
+	s := parse(t, "INT. A - DAY\n\nAL\nOne.\n\nCROWD\nTwo three four.\n\nINT. B - DAY\n\nCROWD\nFive.\n")
+	for _, scene := range s.Scenes {
+		for i := range scene.Speeches {
+			scene.Speeches[i].Group = scene.Speeches[i].Character == "CROWD"
+		}
+	}
+	for name, want := range map[string]string{
+		"roles":    "Character,Words,Speeches,Share %,Scenes\nAL,1,1,20.00,1\n",
+		"doubling": "Character A,Character B,Shared scenes,Can double\n",
+		"scenes": "Scene,Script number,Header,Speakers,Cast size,Words,Group roles\n" +
+			"1,,INT. A - DAY,AL,1,4,CROWD\n2,,INT. B - DAY,,0,1,CROWD\n",
+	} {
+		if got := csvOf(t, name, s); got != want {
+			t.Errorf("%s:\n%s\nwant:\n%s", name, got, want)
+		}
 	}
 }
 

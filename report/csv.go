@@ -43,15 +43,16 @@ func rolesTable(script *fountain.Script) [][]string {
 	return rows
 }
 
-// scenesTable lists every scene, including those where nobody speaks. Speakers
-// are separated by semicolons, since a name may hold a comma.
+// scenesTable lists every scene, including those where nobody speaks. Names are
+// separated by semicolons, since a name may hold a comma. Group roles have their
+// own column and are not part of the cast size.
 func scenesTable(script *fountain.Script) [][]string {
-	rows := [][]string{{"Scene", "Script number", "Header", "Speakers", "Cast size", "Words"}}
+	rows := [][]string{{"Scene", "Script number", "Header", "Speakers", "Cast size", "Words", "Group roles"}}
 	for _, s := range script.Scenes {
 		speakers := s.Speakers()
 		rows = append(rows, []string{
 			strconv.Itoa(s.Number), s.SourceNumber, s.Header, strings.Join(speakers, "; "),
-			strconv.Itoa(len(speakers)), strconv.Itoa(s.Words()),
+			strconv.Itoa(len(speakers)), strconv.Itoa(s.Words()), strings.Join(s.Groups(), "; "),
 		})
 	}
 	return rows

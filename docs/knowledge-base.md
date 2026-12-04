@@ -22,6 +22,10 @@ scrip2go's parser began as a copy of script-auditor's, and the two drifted apart
   several actors in the planners may come later.
 - No third-party scripts in the repository. A full-length screenplay is used for
   local testing only, until a redistributable replacement exists.
+- Aliases and group roles are given in a cast file (section 4).
+- script-auditor's SQL report script and network viewer are not rebuilt. The
+  `candidates` report answers the doubling question.
+- Role-to-actor mapping: the input format is undecided. Only the hook exists.
 
 ## 3. Parsing rules
 
@@ -58,7 +62,7 @@ Limits that follow from these rules:
 | Report | Contents |
 |---|---|
 | `roles` (default) | Words, speeches, share of dialogue and scene count per character; most words first, ties by name |
-| `scenes` | Every scene with its speakers (separated by `; `), cast size and words |
+| `scenes` | Every scene with its speakers (separated by `; `), cast size, words and group roles |
 | `doubling` | Every pair with its shared scene count; zero means one actor can take both |
 | `candidates` | Only the pairs with no shared scene, with each part's words and scenes |
 
@@ -70,8 +74,36 @@ not carried over.
 Doubling looks only at shared scenes. It does not consider whether two voices are
 too alike, or a quick change between neighboring scenes.
 
-Aliases (a character at two ages, say) and group roles (`THE CROWD`) need input
-from the user.
+### Cast file
+
+Both commands take `-cast <file>`, with one decision on each line:
+
+```text
+# The same part at two ages.
+YOUNG EDWARD = EDWARD
+group: THE CROWD
+```
+
+- `ALIAS = NAME` counts the alias as that character everywhere.
+- `group: NAME` marks a group role. It has no row in `roles`, is in no doubling
+  pair and never counts as a principal. Its words still count: in scene words, in
+  recording effort, and in the total behind each share, so shares then add up to
+  less than 100.
+- A scene where only group roles speak still needs recording. Its task books the
+  group as the resource, since every task allocates one. Elsewhere a group is
+  only noted in a comment.
+- Names match exactly. Aliases are applied first, so a group is named as the
+  alias target.
+- `#` starts a comment only at the start of a line (`GUARD #2` is a name).
+- Contradictions are errors: a self-alias, two targets for one alias, a chain of
+  aliases, or a group line naming an alias. Names that look mistyped are warnings.
+
+### Role-to-actor mapping
+
+Not built: no input format is decided. `emit.TJPOptions.Performer` is where it
+plugs in. It names the actor who voices a role; roles with one performer share a
+resource. Blocks, principals and the load summary still go by role, so a real
+feature needs more than a file reader.
 
 ### Recording schedule
 
@@ -86,6 +118,7 @@ from the user.
   at 60% of the effort (rounded, not below the minimum). Later scenes depend on
   the principal task.
 - Each task allocates the actor with the most scenes, ties broken by name.
+- Group roles are left out of all of the above except effort (see the cast file).
 - The result is an estimate for a producer to edit. The default start date is a
   placeholder.
 
@@ -128,6 +161,7 @@ roles to actors.
 fountain/            the only code that reads .fountain files
 graph/               co-presence and recording blocks
 emit/                .tjp output
+cast/                aliases and group roles, applied to a parsed script
 report/              casting reports
 cmd/scrip2go/
 cmd/script-auditor/
@@ -155,19 +189,21 @@ type Speech struct {
     Character  string   // cleaned name
     Extensions []string // V.O., CONT'D, ...
     Dual       bool
+    Group      bool     // a group role; never set by Parse
     Lines      []Line   // each marked spoken or parenthetical
     SourceLine int
 }
 
 func Parse(r io.Reader) (*Script, error)
-func (s *Script) Characters() []string // sorted
-func (s *Scene) Speakers() []string    // sorted, derived from Speeches
-func (s *Scene) Words() int
+func (s *Script) Characters() []string // sorted, without group roles
+func (s *Scene) Speakers() []string    // sorted, derived from Speeches, without group roles
+func (s *Scene) Groups() []string      // the group roles speaking
+func (s *Scene) Words() int            // group roles included
 func (s Speech) Words() int            // spoken lines only
 ```
 
 Aliases and actor assignments belong above the parser, which reports names as
-written.
+written. `cast.Rules.Apply` returns a changed copy of a `Script`.
 
 Both commands have golden tests of what they write. After an intended change, run
 `go test ./cmd/... -update` and review the difference.
@@ -225,11 +261,12 @@ The old script-auditor failed these. The port meets them, under test.
 ### Phase 3: coverage and casting data
 
 - [x] F1, F4, F7, F8
-- [ ] Aliases and group-role exclusion
-- [ ] Role-to-actor mapping input
+- [x] Aliases and group-role exclusion
+- [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
 
 - [ ] A full user manual
-- [ ] Decide whether to rebuild the old SQL report script and network viewer
+- [x] Decide whether to rebuild the old SQL report script and network viewer
+      (no)
 - [ ] A redistributable full-length test script, so a fresh clone has that coverage

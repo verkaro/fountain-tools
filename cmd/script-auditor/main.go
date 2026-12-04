@@ -8,6 +8,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/report"
 )
@@ -15,6 +16,7 @@ import (
 func main() {
 	name := flag.String("report", "roles", "Report to write: "+strings.Join(report.Names, ", "))
 	output := flag.String("o", "", "Output file, which must not exist yet (default: standard output)")
+	castPath := flag.String("cast", "", "Cast file with aliases and group roles")
 	flag.Usage = func() {
 		fmt.Fprintln(os.Stderr, "Usage: script-auditor [flags] <script.fountain>    (- reads standard input)")
 		flag.PrintDefaults()
@@ -25,21 +27,35 @@ func main() {
 		flag.Usage()
 		os.Exit(1)
 	}
-	if err := run(*name, flag.Arg(0), *output); err != nil {
+	if err := run(*name, *castPath, flag.Arg(0), *output); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 }
 
-func run(name, scriptPath, outputPath string) error {
+func run(name, castPath, scriptPath, outputPath string) error {
 	// Checked first, so that a mistake leaves no empty output file behind.
 	if !report.Known(name) {
 		return fmt.Errorf("unknown report %q (want %s)", name, strings.Join(report.Names, ", "))
 	}
 
+	var rules *cast.Rules
+	if castPath != "" {
+		var err error
+		if rules, err = cast.Load(castPath); err != nil {
+			return err
+		}
+	}
 	script, err := read(scriptPath)
 	if err != nil {
 		return err
+	}
+	if rules != nil {
+		var warnings []string
+		script, warnings = rules.Apply(script)
+		for _, warning := range warnings {
+			fmt.Fprintf(os.Stderr, "Warning: %s: %s\n", castPath, warning)
+		}
 	}
 	if len(script.Characters()) == 0 {
 		fmt.Fprintf(os.Stderr, "Warning: no speech found in %s\n", scriptPath)

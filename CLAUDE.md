@@ -16,6 +16,7 @@ go test ./cmd/... -update        # re-record golden output; review the diff
 - `fountain/` is the only code that reads `.fountain` files
 - `graph/` groups scenes into recording blocks
 - `emit/` writes `.tjp`
+- `cast/` applies cast files (aliases, group roles)
 - `report/` builds the casting reports
 - `cmd/scrip2go/` and `cmd/script-auditor/` are the commands
 
