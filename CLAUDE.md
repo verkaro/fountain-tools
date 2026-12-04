@@ -19,6 +19,7 @@ go test ./cmd/... -update        # re-record golden output; review the diff
 - `emit/` writes `.tjp`
 - `cast/` applies cast files (aliases, group roles)
 - `report/` builds the casting reports
+- `internal/newfile/` writes output files without replacing any
 - `cmd/scrip2go/` and `cmd/script-auditor/` are the commands
 
 ## Constraints

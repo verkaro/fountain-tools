@@ -1,12 +1,15 @@
 package main
 
 import (
+	"bufio"
 	"flag"
 	"fmt"
 	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/emit"
 	"github.com/verkaro/fountain-tools/fountain"
 	"github.com/verkaro/fountain-tools/graph"
+	"github.com/verkaro/fountain-tools/internal/newfile"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,7 +19,7 @@ import (
 
 func main() {
 	var (
-		outputPath      = flag.String("o", "", "Output .tjp path (default: <script-stem>.tjp)")
+		outputPath      = flag.String("o", "", "Output .tjp path, which must not exist yet (default: <script-stem>.tjp)")
 		startDate       = flag.String("start-date", "2026-01-01", "Project start date (YYYY-MM-DD)")
 		principalScenes = flag.Int("principal-scenes", 5, "Min scene count for an actor to be a principal anchor")
 		wordsPerHour    = flag.Float64("words-per-hour", 150.0, "Spoken words per studio hour (effort calibration)")
@@ -90,13 +93,6 @@ func main() {
 	base := filepath.Base(scriptPath)
 	projectName := strings.TrimSuffix(base, filepath.Ext(base))
 
-	out, err := os.Create(outPath)
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "Error creating %s: %v\n", outPath, err)
-		os.Exit(1)
-	}
-	defer out.Close()
-
 	opts := emit.TJPOptions{
 		ProjectName:     projectName,
 		SourceFile:      scriptPath,
@@ -108,8 +104,16 @@ func main() {
 		LoadSummary:     true,
 	}
 
-	if err := emit.EmitTJP(out, blocks, weights, opts); err != nil {
-		fmt.Fprintf(os.Stderr, "Error writing %s: %v\n", outPath, err)
+	err = newfile.Create(outPath, func(w io.Writer) error {
+		// EmitTJP does not check each write; the buffer keeps the first error.
+		buffered := bufio.NewWriter(w)
+		if err := emit.EmitTJP(buffered, blocks, weights, opts); err != nil {
+			return err
+		}
+		return buffered.Flush()
+	})
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		os.Exit(1)
 	}
 

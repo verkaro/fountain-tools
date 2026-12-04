@@ -127,6 +127,7 @@ feature needs more than a file reader.
 - Group roles are left out of all of the above except effort (see the cast file).
 - The result is an estimate for a producer to edit. The default start date is a
   placeholder.
+- `scrip2go` never replaces a file, so that edits are not lost.
 
 Starting points for calibration (rules of thumb, not measured):
 
@@ -169,6 +170,7 @@ graph/               co-presence and recording blocks
 emit/                .tjp output
 cast/                aliases and group roles, applied to a parsed script
 report/              casting reports
+internal/newfile/    writes output files without replacing any
 cmd/scrip2go/
 cmd/script-auditor/
 testdata/
@@ -325,7 +327,6 @@ one by one. The converter and the check are in
 
 Not yet decided whether these are defects. The manual describes what happens now.
 
-- `scrip2go` replaces an existing output file; `script-auditor` refuses to.
 - `scrip2go` does not check `-start-date`, `-words-per-hour` or `-min-effort`.
   With `-words-per-hour 0`, `-inspect` reports infinite hours while the written
   file uses 150. A `-min-effort` of 0 is written as the default.

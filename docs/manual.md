@@ -142,12 +142,12 @@ or an actor can change between neighbouring scenes, is for you to judge.
 ./scrip2go -o hamlet.tjp testdata/hamlet.fountain     # write the schedule
 ```
 
-> **`scrip2go` replaces an existing output file without asking.** If you have
-> edited a `.tjp`, write a new run to a different name with `-o`.
+Neither command replaces an existing file, so a `.tjp` you have edited is safe. To
+run again, give another name with `-o`, or remove the old file.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-o` | `<script name>.tjp`, in the current directory | Output file |
+| `-o` | `<script name>.tjp`, in the current directory | Output file. An existing file is never replaced |
 | `-start-date` | `2026-01-01` | Project start, as `YYYY-MM-DD`. It is not checked |
 | `-principal-scenes` | `5` | Scenes needed to count as a principal |
 | `-words-per-hour` | `150` | Spoken words per studio hour. Give a number above zero |

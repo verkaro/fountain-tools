@@ -10,6 +10,7 @@ import (
 
 	"github.com/verkaro/fountain-tools/cast"
 	"github.com/verkaro/fountain-tools/fountain"
+	"github.com/verkaro/fountain-tools/internal/newfile"
 	"github.com/verkaro/fountain-tools/report"
 )
 
@@ -67,7 +68,7 @@ func run(name, castPath, scriptPath, outputPath string) error {
 		}
 		return nil
 	}
-	return create(outputPath, func(w io.Writer) error { return report.Write(w, name, script) })
+	return newfile.Create(outputPath, func(w io.Writer) error { return report.Write(w, name, script) })
 }
 
 func read(path string) (*fountain.Script, error) {
@@ -85,22 +86,4 @@ func read(path string) (*fountain.Script, error) {
 		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
 	return script, nil
-}
-
-// create writes a new file, refusing to replace an existing one. Nothing is left
-// behind if writing fails.
-func create(path string, write func(io.Writer) error) error {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if err != nil {
-		return err
-	}
-	err = write(f)
-	if closeErr := f.Close(); err == nil {
-		err = closeErr
-	}
-	if err != nil {
-		os.Remove(path)
-		return fmt.Errorf("writing %s: %w", path, err)
-	}
-	return nil
 }

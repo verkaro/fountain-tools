@@ -35,7 +35,7 @@ Flags go before the script name.
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `-o` | `<script name>.tjp` | Output path |
+| `-o` | `<script name>.tjp` | Output path; an existing file is not replaced |
 | `-start-date` | `2026-01-01` | Project start date; replace the placeholder |
 | `-principal-scenes` | `5` | Scenes needed to count as a principal |
 | `-words-per-hour` | `150` | Spoken words per studio hour |
