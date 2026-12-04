@@ -1,0 +1,10 @@
+# Binaries
+/scrip2go
+
+# Generated output
+*.tjp
+*.csv
+!testdata/**/*.csv
+
+# Local-only material (for example copyrighted scripts used in tests)
+testdata/local/

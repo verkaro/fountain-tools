@@ -1,0 +1,65 @@
+Title: THE AUDIO STRESS TEST
+Author: Gemini
+Format: Audio Drama
+
+INT. QUIET ROOM - DAY
+
+A test of basic character parsing.
+
+ALICE
+Hello world. This is a normal line of dialogue.
+
+BOB
+(sarcastic)
+This line has a parenthetical. The parenthetical should not be counted in the word count, but this text should.
+
+ALICE
+(beat)
+This line tests if short parentheticals break the parser.
+
+.FORCED SCENE HEADER
+
+BOB (V.O.)
+This tests if the parser handles Voice Over tags correctly. It should just list me as "BOB".
+
+ALICE (ON PHONE)
+And I should just be ALICE.
+
+EXT. NOISY STREET - DAY
+
+A scene to test "Doubling". CHARLIE enters. He will never meet DAVE.
+
+CHARLIE
+I am a minor character. I am in this scene with Alice.
+
+ALICE
+Nice to meet you, Charlie.
+
+INT. THE VOID - NIGHT
+
+A scene with DAVE. Dave never meets Charlie.
+
+DAVE
+I am also a minor character. I am in this scene with Bob.
+
+BOB
+Nice to meet you, Dave.
+
+INT. THE SILENT ROOM - DAY
+
+Action only. No dialogue here. This tests if the scene registers even if nobody speaks.
+
+ALICE sits in silence.
+
+EXT. THE FINALE - DAY
+
+Everyone (except Dave) comes together.
+
+ALICE
+This is the end.
+
+BOB
+Goodbye.
+
+CHARLIE
+Farewell.
