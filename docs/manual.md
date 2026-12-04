@@ -182,7 +182,8 @@ TOTALS
   Estimated recording hours: 197.1h  (not counting breaks, setup, direction)
 ```
 
-These totals never include the extra overdub tasks of `-split-overdubs`.
+With `-split-overdubs`, the totals and each block's estimate include the overdub
+tasks.
 
 ### The project file
 
@@ -207,10 +208,8 @@ in it.
 
 With `-split-overdubs`, a scene with both principals and others becomes two
 tasks. The principals' task keeps the scene's effort. The overdub task adds 60%
-of it (not less than the minimum), so the total goes up. At the default minimum
-of 0.25 hours, an overdub task is written as `0.2h`. Later scenes wait only for
-the principals. The task count printed when the command finishes does not
-include the overdub tasks; the comment at the top of the file does.
+of it (not less than the minimum, and rounded to a tenth of an hour), so the
+total goes up. Later scenes wait only for the principals.
 
 ### Choosing words per hour
 

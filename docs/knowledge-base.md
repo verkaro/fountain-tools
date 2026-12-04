@@ -121,7 +121,8 @@ feature needs more than a file reader.
 - Effort per scene is `max(min_effort, words / words_per_hour)`, rounded to 0.1 h.
   Defaults: 150 words per hour, 0.25 h minimum.
 - `-split-overdubs` splits mixed scenes into a principal task and an overdub task
-  at 60% of the effort (rounded, not below the minimum). Later scenes depend on
+  at 60% of the effort (not below the minimum, then rounded to 0.1 h). Inspection
+  totals and task counts include the overdub tasks. Later scenes depend on
   the principal task.
 - Each task allocates the actor with the most scenes, ties broken by name.
 - Group roles are left out of all of the above except effort (see the cast file).
@@ -324,14 +325,6 @@ one by one. The converter and the check are in
 - A cue followed only by a parenthetical, such as `(gasps)`, counts as speaking
   in the scene, with no words.
 - *Hamlet* has no cast file, so `ALL` and `DANES` are counted as characters.
-
-### Found while writing the manual
-
-Not yet decided whether these are defects. The manual describes what happens now.
-
-- An overdub task at the default minimum of 0.25 is written as `effort 0.2h`.
-- With `-split-overdubs`, neither the closing task count nor the `-inspect`
-  totals include the overdub tasks.
 
 ### Next
 

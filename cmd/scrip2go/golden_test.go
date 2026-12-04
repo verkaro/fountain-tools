@@ -38,6 +38,7 @@ var variants = []variant{
 	{"calibrated", []string{"-principal-scenes", "2", "-words-per-hour", "40", "-min-effort", "0.5", "-start-date", "2030-02-03", "-v"}},
 	{"inspect", []string{"-inspect"}},
 	{"inspect-threshold2", []string{"-principal-scenes", "2", "-inspect"}},
+	{"inspect-split", []string{"-principal-scenes", "2", "-split-overdubs", "-inspect"}},
 }
 
 func build(t *testing.T) string {

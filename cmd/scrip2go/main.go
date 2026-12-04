@@ -79,8 +79,15 @@ func main() {
 	// Cluster into blocks (needed for both inspect and emit).
 	blocks, weights := graph.ClusterBlocks(script, *principalScenes)
 
+	// The settings that decide how much work there is.
+	effort := emit.TJPOptions{
+		WordsPerHour:  *wordsPerHour,
+		MinEffort:     *minEffort,
+		SplitOverdubs: *splitOverdubs,
+	}
+
 	if *inspect {
-		printInspection(blocks, weights, *principalScenes, *wordsPerHour, *minEffort)
+		printInspection(blocks, weights, *principalScenes, effort)
 		return
 	}
 
@@ -123,12 +130,9 @@ func main() {
 		os.Exit(1)
 	}
 
-	numTasks := 0
-	for _, b := range blocks {
-		numTasks += len(b.Tasks)
-	}
+	scenes, overdubs, _ := workload(blocks, effort)
 	fmt.Fprintf(os.Stderr, "%d tasks, %d actors → %s\n",
-		numTasks, len(script.Characters()), outPath)
+		scenes+overdubs, len(script.Characters()), outPath)
 }
 
 // leastEffort is the smallest -min-effort. Efforts are kept in tenths of an hour,
@@ -153,7 +157,23 @@ func checkValues(startDate string, wordsPerHour, minEffort float64, principalSce
 	return nil
 }
 
-func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, wordsPerHour, minEffort float64) {
+// workload counts the scene tasks and the overdub tasks split from them, and adds
+// up the hours of both.
+func workload(blocks []graph.Block, opts emit.TJPOptions) (scenes, overdubs int, hours float64) {
+	for _, b := range blocks {
+		for _, task := range b.Tasks {
+			scenes++
+			hours += emit.SceneEffort(task.Scene.Words(), opts.WordsPerHour, opts.MinEffort)
+			if extra, split := emit.Overdub(b, task, opts); split {
+				overdubs++
+				hours += extra
+			}
+		}
+	}
+	return scenes, overdubs, hours
+}
+
+func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, opts emit.TJPOptions) {
 	// Build helper maps.
 	principalSet := make(map[string]bool)
 	for _, w := range weights {
@@ -229,10 +249,7 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 
 	fmt.Printf("RECORDING BLOCKS\n")
 	for idx, b := range principalBlocks {
-		estHours := 0.0
-		for _, task := range b.Tasks {
-			estHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
-		}
+		_, _, estHours := workload([]graph.Block{*b}, opts)
 		fmt.Printf("  Block %d:  %-25s %d scenes   est. %.1fh\n",
 			idx+1, b.Label, len(b.Tasks), estHours)
 		for _, task := range b.Tasks {
@@ -292,16 +309,13 @@ func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principa
 	if soloBlock != nil {
 		numSolo = len(soloBlock.Tasks)
 	}
-	numTotal := 0
-	totalHours := 0.0
-	for _, b := range blocks {
-		for _, task := range b.Tasks {
-			numTotal++
-			totalHours += emit.SceneEffort(task.Scene.Words(), wordsPerHour, minEffort)
-		}
-	}
+	scenes, overdubs, totalHours := workload(blocks, opts)
 	fmt.Printf("TOTALS\n")
-	fmt.Printf("  Blocks: %d   Solo scenes: %d   Total tasks: %d\n", numBlocks, numSolo, numTotal)
+	fmt.Printf("  Blocks: %d   Solo scenes: %d   Total tasks: %d", numBlocks, numSolo, scenes+overdubs)
+	if opts.SplitOverdubs {
+		fmt.Printf("  (%d principal + %d overdub)", scenes, overdubs)
+	}
+	fmt.Printf("\n")
 	fmt.Printf("  Estimated recording hours: %.1fh  (not counting breaks, setup, direction)\n", totalHours)
 }
 
