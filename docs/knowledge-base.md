@@ -304,32 +304,85 @@ As of 2026-12-04. Update this section as items close.
 
 Phases 0–2 are done, Phase 3 apart from role-to-actor mapping, and the
 full-length test script and user manual of Phase 4. All tests pass, and no defect
-is open. Tests that need a local script or an installed planner are skipped
-without it.
+is open. The work is in three pull requests, none merged, and review has been put
+off for now.
 
-### The converted Hamlet
+### Waiting on review
 
-How it is written is described in `testdata/README.md`. Its speech and word
-counts for each speaker matched a separate count of the source's table cells,
-allowing for continued speeches and counting a shared speech for each speaker.
-Speech counts compared locally with Open Source Shakespeare agree for many parts
-and differ for others, partly where shared speeches are counted differently. The
-conversion did not lose or move speeches, but the differences have not been traced
-one by one. The converter and the check are in
-`testdata/hamlet-convert/`.
+Remove this subsection once the pull requests are merged.
 
-### Chosen during the work, open to change
+| Pull request | Branch, into | Commits | Contents |
+|---|---|---|---|
+| [#1](https://github.com/verkaro/fountain-tools/pull/1) | `shared-parser` into `main` | 9 | Shared parser, schedule fixes, casting reports, cast files, *Hamlet* |
+| [#2](https://github.com/verkaro/fountain-tools/pull/2) | `user-manual` into `shared-parser` | 1 | User manual |
+| [#3](https://github.com/verkaro/fountain-tools/pull/3) | `option-fixes` into `user-manual` | 6 | Four fixes, and these notes |
 
-- A scene where only a group speaks books the group. Leaving such a task without
-  a resource would also work in both planners, but breaks the rule that a task
-  allocates exactly one.
-- A cue followed only by a parenthetical, such as `(gasps)`, counts as speaking
-  in the scene, with no words.
-- *Hamlet* has no cast file, so `ALL` and `DANES` are counted as characters.
+Merge in that order with merge commits, not squashed or rebased, since each
+branch builds on the one before. After each merge, change the base of the next
+pull request to `main` and check that it still shows the number of commits above.
+
+Until #3 is merged, `main` and the lower branches hold older versions of this file
+and of the manual.
+
+#### What to look at
+
+In #1, most of the changed lines are *Hamlet* and golden files.
+
+- [ ] **Parsing rules** (section 3, `fountain/`), including the limits listed
+      there, against the way your scripts are written.
+- [ ] **Third-party text.** `testdata/hamlet.fountain` is not under the MIT
+      license; its terms are in `testdata/README.md`. The rule that allows it is
+      in section 2 and `CLAUDE.md`.
+- [ ] **Casting and scheduling** (section 4): the reports, the cast file and how
+      resource IDs are made.
+- [ ] **User manual** (`docs/manual.md`, #2 as changed by #3). Its words-per-hour
+      table is rules of thumb, not measurements.
+- [ ] **Scene headings** (#3) now need a blank line before them. Where one is
+      missing, the scene silently joins the one before. Compare scene counts from
+      `script-auditor -report scenes` on your own scripts.
+- [ ] **Existing files** (#3): `scrip2go` no longer replaces one, and has no flag
+      to force it. Anything that regenerates a `.tjp` has to remove it first or
+      name another.
+- [ ] **Split overdubs** (#3): task counts and `-inspect` totals now include the
+      overdub tasks, and an overdub at the default minimum is `0.3h`, not `0.2h`.
+      Local golden files of split runs need recording again.
+
+#### Choices made during the work, open to change
+
+- [ ] A scene where only a group speaks books the group. Leaving such a task
+      without a resource would also work in both planners, but breaks the rule
+      that a task allocates exactly one.
+- [ ] A cue followed only by a parenthetical, such as `(gasps)`, counts as
+      speaking in the scene, with no words.
+- [ ] The Fountain specification also wants a blank line after a scene heading.
+      It is not required here, so that action straight below a heading is
+      harmless.
+- [ ] `-min-effort` must be at least 0.1, and `-principal-scenes` at least 1.
+- [ ] In *Hamlet*, a shared speech is dual dialogue, so its words count for each
+      speaker; a speech resumed after a stage direction counts twice as a speech;
+      and, with no cast file, `ALL` and `DANES` are counted as characters.
+
+#### How far it has been checked
+
+- Nothing has had a human review. The repository has no automated checks on
+  GitHub; tests have been run by hand.
+- `make test` passed on a fresh clone with Go 1.22.12 and Go 1.24.4. Tests that
+  need a local script are skipped there, and those that need a planner are
+  skipped where it is not installed. With both present, nothing was skipped.
+- `q28e` and `q28p` accept the generated files. The manual's `track` and `review`
+  steps were tried on two made-up durations, not on a real production.
+  TaskJuggler 3 is untested.
+- The converted *Hamlet* is described in `testdata/README.md`, with the scripts
+  that make and check it. For each speaker, its speech and word counts matched a
+  separate count of the source's table cells, allowing for continued and shared
+  speeches. Speech counts compared locally with Open Source Shakespeare agree for
+  many parts and differ for others, partly over shared speeches; the differences
+  have not been traced one by one.
 
 ### Next
 
-1. Role-to-actor mapping, when its input format is decided.
+1. Review and merge the pull requests.
+2. Role-to-actor mapping: not now. Its input format is undecided.
 
 Trial downloads of the candidates are kept untracked in
 `testdata/local/candidates/`.
