@@ -35,7 +35,7 @@ Each rule is under test in `fountain/`. Section 6 lists what is still open.
 |---|---|
 | Input | UTF-8, byte order mark ignored, any line length or a returned error |
 | Title page | Skipped, following the Fountain specification: the script opens with `Key: value`, or with a key whose value is indented below it, and the page ends at the first blank line (or an unindented scene heading). A line of two spaces inside an indented value does not end it. Blank lines before it are allowed |
-| Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit. `#12#` numbers and `(CONT'D)` are separated from the header |
+| Scene heading | `INT`, `EXT`, `EST`, `I/E`, `INT/EXT`, `EXT/INT` followed by `.`, space or `/`; or `.` followed by a letter or digit in any alphabet. `#12#` numbers and `(CONT'D)`, with a straight or typographic apostrophe, are separated from the header |
 | Scene identity | A sequence number, never the header text |
 | Before the first heading | Speech goes into a pre-scene, number 0 |
 | Character cue | Blank line before, non-blank line after, upper case apart from extensions, with at least one letter and no more than 50 bytes. `@` forces a cue, for names such as `McCLANE`, and skips these tests and the exclusions below. A trailing period (`SAMMY JR.`) is valid; an ellipsis is not |
@@ -213,12 +213,7 @@ Both commands have golden tests of what they write. After an intended change, ru
 ## 6. Known defects
 
 A new defect goes in as a skipped test, so that `go test -v ./...` shows what it
-gets and what it should get.
-
-| ID | Open defect |
-|---|---|
-| F9 | A forced heading starting with a non-ASCII letter (`.КУХНЯ`, `.Écurie`) is not recognized, so its scene merges into the one before |
-| F10 | `(CONT’D)` written with a typographic apostrophe stays in the heading |
+gets and what it should get. None is open.
 
 Fixed here: E1 (planners rejected tasks with several actors), E2 (quotes or
 backslashes made strings unparsable), E3 (resource IDs collided, and non-Latin
@@ -226,8 +221,9 @@ names all became `actor_unknown`), P3 (parentheticals counted), P6 (blacklist
 matched substrings), P7 (trailing period, `@` and lower-case extensions
 rejected), P9 (`^` after an extension), P10 (byte order mark), F1 (boneyard), F2
 (notes counted), F3 (sections and page breaks as characters), F4 (scene numbers
-in headers), F6 (forced action as a character), F7 (two-space line) and F8
-(guessed title page).
+in headers), F6 (forced action as a character), F7 (two-space line), F8 (guessed
+title page), F9 (forced headings starting with a non-ASCII letter) and F10
+(`(CONT’D)` left in the heading).
 
 Handled correctly and kept under test: presence once per scene (P1), long lines
 returning an error (P2), speech before the first heading (P4), repeated headers
@@ -269,7 +265,7 @@ The old script-auditor failed these. The port meets them, under test.
 
 - [x] F1, F4, F7, F8
 - [x] Aliases and group-role exclusion
-- [ ] F9, F10
+- [x] F9, F10
 - [ ] Role-to-actor mapping input (hook only; format undecided)
 
 ### Phase 4: tidy up
@@ -294,9 +290,9 @@ The old script-auditor failed these. The port meets them, under test.
 
 Paused 2026-12-04. Update this section as items close.
 
-Phases 0–2 are done, and Phase 3 apart from F9, F10 and role-to-actor mapping.
-All tests pass. With the local script and both planners present, the only skips
-are F9 and F10; elsewhere the tests that need them are skipped too.
+Phases 0–2 are done, and Phase 3 apart from role-to-actor mapping. All tests
+pass, and no defect is open. With the local script and both planners present,
+nothing is skipped; elsewhere the tests that need them are.
 
 ### Waiting on a decision
 
@@ -316,16 +312,15 @@ are F9 and F10; elsewhere the tests that need them are skipped too.
 
 ### Next
 
-1. Fix F9 and F10.
-2. Add the chosen test script. For a converted *Hamlet*:
+1. Add the chosen test script. For a converted *Hamlet*:
    - Take the text from Standard Ebooks. Its page links a source repository,
      which has not been examined yet.
    - Write ordinary upper-case cues, so that unforced cues are tested. The
      existing conversion forces every name with `@`.
    - Record golden files, and compare speech counts with Open Source
      Shakespeare. Whether tests may quote its CC BY-NC figures is undecided.
-3. The user manual, once command options are settled.
-4. Role-to-actor mapping, when its input format is decided.
+2. The user manual, once command options are settled.
+3. Role-to-actor mapping, when its input format is decided.
 
 Trial downloads of the candidates are kept untracked in
 `testdata/local/candidates/`.

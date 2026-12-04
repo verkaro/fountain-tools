@@ -7,8 +7,8 @@ import (
 	"strings"
 )
 
-var sceneHeadingRegex = regexp.MustCompile(`(?i)^((?:INT|EXT|EST|I/E|INT\/EXT|EXT\/INT)[\.\s\/]|\.[a-zA-Z0-9])`)
-var contdRegex = regexp.MustCompile(`(?i)\s*\(CONT'?D\)$`)
+var sceneHeadingRegex = regexp.MustCompile(`(?i)^((?:INT|EXT|EST|I/E|INT\/EXT|EXT\/INT)[\.\s\/]|\.[\p{L}\p{N}])`)
+var contdRegex = regexp.MustCompile(`(?i)\s*\(CONT['’]?D\)$`)
 var sceneNumberRegex = regexp.MustCompile(`\s*#([\p{L}\p{N}.-]+)#$`)
 
 // Parse reads a Fountain screenplay. It returns an error if the reader cannot be

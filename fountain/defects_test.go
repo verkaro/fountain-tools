@@ -77,8 +77,11 @@ func TestParsingRules(t *testing.T) {
 		{"F7", "two-space line in dialogue", h + "BOB\nFirst part.\n  \nSecond part.\n", words, "[4]", false},
 		{"F8", "indented script without a title page", "    BOB\n    Hi.\n", speakers, "[BOB]", false},
 		{"F8", "indented speech after the title page", "Title: X\n\n    BOB\n    Hi.\n", speakers, "[BOB]", false},
-		{"F9", "forced heading in another alphabet", h + "BOB\nHi.\n\n.КУХНЯ\n\nAL\nHi.\n", speakers, "[BOB] [AL]", true},
-		{"F10", "continued heading with a typographic apostrophe", "INT. A - DAY (CONT’D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, true},
+		{"F9", "forced heading in another alphabet", h + "BOB\nHi.\n\n.КУХНЯ\n\nAL\nHi.\n", speakers, "[BOB] [AL]", false},
+		{"F9", "forced heading starting with an accent", h + "BOB\nHi.\n\n.Écurie\n\nAL\nHi.\n", headers, `"INT. A - DAY" "Écurie"`, false},
+		{"F9", "ellipsis is not a forced heading", h + "BOB\nHi.\n\n...and then\n\nAL\nHi.\n", speakers, "[AL BOB]", false},
+		{"F10", "continued heading with a typographic apostrophe", "INT. A - DAY (CONT’D)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
+		{"F10", "lower case, typographic apostrophe", "INT. A - DAY (cont’d)\n\nBOB\nHi.\n", headers, `"INT. A - DAY"`, false},
 	}
 
 	for _, c := range cases {
