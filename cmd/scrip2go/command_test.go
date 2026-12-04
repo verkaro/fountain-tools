@@ -60,3 +60,41 @@ func TestExistingFileIsNotReplaced(t *testing.T) {
 		t.Errorf("-inspect: %v\n%s", err, out)
 	}
 }
+
+func TestBadValuesAreRejected(t *testing.T) {
+	bin, dir := build(t), scriptDir(t)
+	for _, args := range [][]string{
+		{"-start-date", "nonsense"},
+		{"-start-date", "2026-13-01"},
+		{"-start-date", "2026-1-5"},
+		{"-start-date", ""},
+		{"-words-per-hour", "0"},
+		{"-words-per-hour", "-5"},
+		{"-words-per-hour", "NaN"},
+		{"-words-per-hour", "Inf"},
+		{"-min-effort", "0"},
+		{"-min-effort", "0.01"},
+		{"-min-effort", "NaN"},
+		{"-min-effort", "Inf"},
+		{"-principal-scenes", "0"},
+	} {
+		for _, extra := range [][]string{nil, {"-inspect"}} {
+			all := append(append(append([]string{}, args...), extra...), "s.fountain")
+			out, err := inDir(dir, bin, all...)
+			if err == nil || !strings.Contains(out, args[0]) {
+				t.Errorf("%q: %v %q", all, err, out)
+			}
+		}
+	}
+	if _, err := os.Stat(filepath.Join(dir, "s.tjp")); err == nil {
+		t.Error("a rejected run wrote a file")
+	}
+}
+
+func TestSmallestValuesAreAccepted(t *testing.T) {
+	bin, dir := build(t), scriptDir(t)
+	out, err := inDir(dir, bin, "-min-effort", "0.1", "-principal-scenes", "1", "-words-per-hour", "0.5", "s.fountain")
+	if err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+}

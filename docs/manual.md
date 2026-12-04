@@ -148,10 +148,10 @@ run again, give another name with `-o`, or remove the old file.
 | Flag | Default | Meaning |
 |---|---|---|
 | `-o` | `<script name>.tjp`, in the current directory | Output file. An existing file is never replaced |
-| `-start-date` | `2026-01-01` | Project start, as `YYYY-MM-DD`. It is not checked |
-| `-principal-scenes` | `5` | Scenes needed to count as a principal |
-| `-words-per-hour` | `150` | Spoken words per studio hour. Give a number above zero |
-| `-min-effort` | `0.25` | Least hours for a scene |
+| `-start-date` | `2026-01-01` | Project start, as `YYYY-MM-DD` |
+| `-principal-scenes` | `5` | Scenes needed to count as a principal; at least 1 |
+| `-words-per-hour` | `150` | Spoken words per studio hour; above zero |
+| `-min-effort` | `0.25` | Least hours for a scene; at least 0.1 |
 | `-split-overdubs` | off | Separate tasks for principals and the rest |
 | `-cast` | none | [Cast file](#cast-file) |
 | `-inspect` | off | Print the analysis and write nothing |

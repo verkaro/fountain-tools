@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 )
 
 func main() {
@@ -38,6 +39,11 @@ func main() {
 		os.Exit(1)
 	}
 	scriptPath := args[0]
+
+	if err := checkValues(*startDate, *wordsPerHour, *minEffort, *principalScenes); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+		os.Exit(1)
+	}
 
 	// Open and parse source file.
 	f, err := os.Open(scriptPath)
@@ -123,6 +129,28 @@ func main() {
 	}
 	fmt.Fprintf(os.Stderr, "%d tasks, %d actors → %s\n",
 		numTasks, len(script.Characters()), outPath)
+}
+
+// leastEffort is the smallest -min-effort. Efforts are kept in tenths of an hour,
+// so much less would round to nothing.
+const leastEffort = 0.1
+
+// checkValues rejects flag values that would give a meaningless schedule.
+func checkValues(startDate string, wordsPerHour, minEffort float64, principalScenes int) error {
+	if _, err := time.Parse("2006-01-02", startDate); err != nil {
+		return fmt.Errorf("-start-date %q is not a date written as YYYY-MM-DD", startDate)
+	}
+	// Written this way round so that NaN fails too.
+	if !(wordsPerHour > 0) || math.IsInf(wordsPerHour, 0) {
+		return fmt.Errorf("-words-per-hour must be a number above zero, not %v", wordsPerHour)
+	}
+	if !(minEffort >= leastEffort) || math.IsInf(minEffort, 0) {
+		return fmt.Errorf("-min-effort must be a number of at least %v, not %v", leastEffort, minEffort)
+	}
+	if principalScenes < 1 {
+		return fmt.Errorf("-principal-scenes must be at least 1, not %d", principalScenes)
+	}
+	return nil
 }
 
 func printInspection(blocks []graph.Block, weights []graph.ActorWeight, principalScenes int, wordsPerHour, minEffort float64) {

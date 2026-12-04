@@ -128,6 +128,8 @@ feature needs more than a file reader.
 - The result is an estimate for a producer to edit. The default start date is a
   placeholder.
 - `scrip2go` never replaces a file, so that edits are not lost.
+- It rejects a start date not written as `YYYY-MM-DD`, words per hour not above
+  zero, a minimum effort under 0.1 and a principal threshold under 1.
 
 Starting points for calibration (rules of thumb, not measured):
 
@@ -327,9 +329,6 @@ one by one. The converter and the check are in
 
 Not yet decided whether these are defects. The manual describes what happens now.
 
-- `scrip2go` does not check `-start-date`, `-words-per-hour` or `-min-effort`.
-  With `-words-per-hour 0`, `-inspect` reports infinite hours while the written
-  file uses 150. A `-min-effort` of 0 is written as the default.
 - An overdub task at the default minimum of 0.25 is written as `effort 0.2h`.
 - With `-split-overdubs`, neither the closing task count nor the `-inspect`
   totals include the overdub tasks.
